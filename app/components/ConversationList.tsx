@@ -19,15 +19,25 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: 'oldest', label: 'Oldest first' },
 ];
 
+export type StatusKey = 'open' | 'resolved' | 'all';
+
+const STATUSES: { key: StatusKey; label: string }[] = [
+  { key: 'open', label: 'Open' },
+  { key: 'resolved', label: 'Resolved' },
+  { key: 'all', label: 'All' },
+];
+
 export default function ConversationList({
   items,
   viewLabel,
   count,
   activeId,
+  statusFilter,
   filter,
   sort,
   syncing,
   onSelect,
+  onStatusFilter,
   onFilter,
   onSort,
   onSync,
@@ -36,10 +46,12 @@ export default function ConversationList({
   viewLabel: string;
   count: number;
   activeId: string;
+  statusFilter: StatusKey;
   filter: FilterKey;
   sort: SortKey;
   syncing: boolean;
   onSelect: (id: string) => void;
+  onStatusFilter: (s: StatusKey) => void;
   onFilter: (f: FilterKey) => void;
   onSort: (s: SortKey) => void;
   onSync: () => void;
@@ -71,7 +83,9 @@ export default function ConversationList({
         <div className="list__titlerow">
           <h1 className="list__title">{viewLabel}</h1>
           <span className="list__count">{count}</span>
-          <span className="openpill">Open</span>
+          <span className="openpill">
+            {STATUSES.find((s) => s.key === statusFilter)?.label ?? 'Open'}
+          </span>
           <div className="list__tools" ref={toolsRef}>
             <button
               className="toolbtn"
@@ -83,7 +97,7 @@ export default function ConversationList({
             </button>
             <div className="toolwrap">
               <button
-                className={`toolbtn ${filter !== 'all' ? 'is-on' : ''} ${openMenu === 'filter' ? 'is-open' : ''}`}
+                className={`toolbtn ${filter !== 'all' || statusFilter !== 'open' ? 'is-on' : ''} ${openMenu === 'filter' ? 'is-open' : ''}`}
                 title="Filter"
                 aria-haspopup="menu"
                 aria-expanded={openMenu === 'filter'}
@@ -93,6 +107,22 @@ export default function ConversationList({
               </button>
               {openMenu === 'filter' && (
                 <div className="menu" role="menu">
+                  <div className="menu__label">Status</div>
+                  {STATUSES.map((s) => (
+                    <button
+                      key={s.key}
+                      className="menu__item"
+                      role="menuitemradio"
+                      aria-checked={statusFilter === s.key}
+                      onClick={() => {
+                        onStatusFilter(s.key);
+                        setOpenMenu(null);
+                      }}
+                    >
+                      <span>{s.label}</span>
+                      {statusFilter === s.key && <Icon name="check" />}
+                    </button>
+                  ))}
                   <div className="menu__label">Show</div>
                   {FILTERS.map((f) => (
                     <button

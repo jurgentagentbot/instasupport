@@ -39,6 +39,15 @@ function parseAddress(value: string): { name: string; email: string } {
   return { name: v, email: v };
 }
 
+// RFC 2047-encode a header value if it contains non-ASCII (so unicode subjects
+// survive transit). Plain ASCII is left untouched.
+function encodeHeader(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  return /^[\x00-\x7F]*$/.test(value)
+    ? value
+    : `=?UTF-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
+}
+
 function decode(data?: string | null): string {
   return data ? Buffer.from(data, 'base64url').toString('utf8') : '';
 }
@@ -272,6 +281,18 @@ export async function fetchConversations(maxThreads = 12): Promise<Conversation[
   return built.filter((c): c is Conversation => c !== null);
 }
 
+// Read one full Gmail thread (every message, oldest→newest, inbound + our sent
+// replies) for the ticket detail view. Reuses the same parsing as the live
+// inbox. Returns [] if the thread can't be read (e.g. a hand-inserted ticket
+// with no real Gmail thread) so the caller can keep its placeholder.
+export async function fetchThreadMessages(threadId: string): Promise<Message[]> {
+  const gmail = gmailClient();
+  const profile = await gmail.users.getProfile({ userId: 'me' });
+  const myAddress = (profile.data.emailAddress ?? '').toLowerCase();
+  const conv = await buildConversation(gmail, threadId, myAddress);
+  return conv?.msgs ?? [];
+}
+
 // The raw fields needed to store one inbox email as a support ticket. Distinct
 // from `Conversation` (which is display-shaped): this carries the stable Gmail
 // ids and the true received time the database keys on.
@@ -282,6 +303,7 @@ export interface InboxTicket {
   senderEmail: string;
   subject: string;
   bodyText: string;
+  bodyHtml?: string; // sanitized + wrapped, ready for the iframe (absent if email had no HTML)
   receivedAt: string; // ISO 8601
 }
 
@@ -303,6 +325,11 @@ export async function fetchInboxTickets(maxThreads = 20): Promise<InboxTicket[]>
     const first = (res.data.messages ?? [])[0];
     if (!first) continue;
     const from = parseAddress(headerValue(first.payload?.headers, 'From'));
+    // Sanitize + wrap the email's real HTML the same way the live Gmail view
+    // does, so the ticket renders like the original email (not stripped text).
+    const htmlPart = findPart(first.payload, 'text/html');
+    const rawHtml = htmlPart ? decode(htmlPart.body?.data) : '';
+    const bodyHtml = rawHtml.trim() ? wrapHtmlDoc(sanitizeEmail(rawHtml)) : undefined;
     tickets.push({
       gmailThreadId: t.id!,
       gmailMessageId: first.id!,
@@ -310,8 +337,63 @@ export async function fetchInboxTickets(maxThreads = 20): Promise<InboxTicket[]>
       senderEmail: from.email,
       subject: headerValue(first.payload?.headers, 'Subject') || '(no subject)',
       bodyText: extractBody(first.payload, first.snippet ?? ''),
+      bodyHtml,
       receivedAt: messageDate(first).toISOString(),
     });
   }
   return tickets;
+}
+
+// Send a reply into an existing Gmail thread, as the connected mailbox. Threads
+// it correctly (To = the customer, Re: subject, In-Reply-To/References set) so the
+// customer sees a normal reply. Requires the gmail.send scope (re-run
+// `npm run authorize`). Returns the sent message's Gmail id.
+export async function sendReplyInThread(threadId: string, body: string): Promise<string> {
+  const gmail = gmailClient();
+  const profile = await gmail.users.getProfile({ userId: 'me' });
+  const myAddress = (profile.data.emailAddress ?? '').toLowerCase();
+
+  const res = await gmail.users.threads.get({ userId: 'me', id: threadId, format: 'full' });
+  const messages = res.data.messages ?? [];
+  if (!messages.length) throw new Error('cannot reply: thread has no messages');
+
+  // Reply to the most recent inbound (customer) message; fall back to the first.
+  const inbound =
+    [...messages]
+      .reverse()
+      .find(
+        (m) =>
+          parseAddress(headerValue(m.payload?.headers, 'From')).email.toLowerCase() !== myAddress,
+      ) ?? messages[0];
+  const last = messages[messages.length - 1];
+
+  const to = parseAddress(headerValue(inbound.payload?.headers, 'From')).email;
+  const baseSubject = headerValue(messages[0].payload?.headers, 'Subject') || '(no subject)';
+  const subject = /^re:/i.test(baseSubject) ? baseSubject : `Re: ${baseSubject}`;
+
+  // Threading headers tie the reply to the last message in the thread.
+  const lastMsgId =
+    headerValue(last.payload?.headers, 'Message-ID') ||
+    headerValue(last.payload?.headers, 'Message-Id');
+  const references = [headerValue(last.payload?.headers, 'References'), lastMsgId]
+    .filter(Boolean)
+    .join(' ');
+
+  // Filter only the OPTIONAL header lines, then join the body with the mandatory
+  // blank separator line (kept out of the filter so it can't be dropped).
+  const headers = [
+    `To: ${to}`,
+    `Subject: ${encodeHeader(subject)}`,
+    lastMsgId ? `In-Reply-To: ${lastMsgId}` : '',
+    references ? `References: ${references}` : '',
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+  const encodedBody = Buffer.from(body, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
+  const raw = Buffer.from(`${headers}\r\n\r\n${encodedBody}`, 'utf8').toString('base64url');
+  const sent = await gmail.users.messages.send({ userId: 'me', requestBody: { raw, threadId } });
+  return sent.data.id ?? '';
 }

@@ -22,14 +22,28 @@ export const VIEW_LABEL: Record<RailView, string> = {
  * data yet (Mentions, Teams, other channels) are shown but dimmed and inert —
  * nothing is faked.
  */
+// First letters of up to two words, e.g. "Nina Dewael" → "ND", "jane" → "J".
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+}
+
 export default function LeftRail({
   view,
   counts,
   onView,
+  currentUser,
+  onSignOut,
 }: {
   view: RailView;
   counts: Record<RailView, number>;
   onView: (v: RailView) => void;
+  currentUser: { email: string; name: string };
+  onSignOut: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   return (
@@ -113,12 +127,15 @@ export default function LeftRail({
           className="av presence"
           style={{ width: 38, height: 38, background: 'var(--primary-dark)', color: 'var(--green)', fontSize: 13 }}
         >
-          ND
+          {initials(currentUser.name)}
         </span>
         <div style={{ minWidth: 0 }}>
-          <div className="name">Nina Dewael</div>
-          <div className="mail">nina@instaclause.be</div>
+          <div className="name">{currentUser.name}</div>
+          <div className="mail">{currentUser.email}</div>
         </div>
+        <button className="rail__signout" onClick={onSignOut} title="Sign out" aria-label="Sign out">
+          <Icon name="logout" />
+        </button>
       </div>
     </aside>
   );

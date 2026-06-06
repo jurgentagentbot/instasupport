@@ -16,3 +16,18 @@ env:
     availability:
       - BUILD
       - RUNTIME
+
+  # Data Connect — tells the server which Cloud SQL service/region to talk to.
+  # These match the names chosen during Cloud SQL provisioning.
+  - variable: FIREBASE_PROJECT_ID
+    value: "instasupport-app-development"
+    availability:
+      - RUNTIME
+  - variable: DATACONNECT_SERVICE_ID
+    value: "instasupport-service"
+    availability:
+      - RUNTIME
+  - variable: DATACONNECT_LOCATION
+    value: "europe-west1"
+    availability:
+      - RUNTIME

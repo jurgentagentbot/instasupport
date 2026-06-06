@@ -2,7 +2,7 @@ import { queryRef, executeQuery, validateArgsWithOptions, mutationRef, executeMu
 
 export const connectorConfig = {
   connector: 'default',
-  service: 'instasupport',
+  service: 'instasupport-service',
   location: 'europe-west1'
 };
 export const dataConnectSettings = {
@@ -46,18 +46,6 @@ export function claimTicket(dcOrVars, vars) {
   return executeMutation(claimTicketRef(dcInstance, inputVars));
 }
 
-export const createDraftRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'CreateDraft', inputVars);
-}
-createDraftRef.operationName = 'CreateDraft';
-
-export function createDraft(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(createDraftRef(dcInstance, inputVars));
-}
-
 export const createReplyAndResolveRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
@@ -68,6 +56,42 @@ createReplyAndResolveRef.operationName = 'CreateReplyAndResolve';
 export function createReplyAndResolve(dcOrVars, vars) {
   const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
   return executeMutation(createReplyAndResolveRef(dcInstance, inputVars));
+}
+
+export const setTicketReadRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'SetTicketRead', inputVars);
+}
+setTicketReadRef.operationName = 'SetTicketRead';
+
+export function setTicketRead(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(setTicketReadRef(dcInstance, inputVars));
+}
+
+export const setTicketStatusRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'SetTicketStatus', inputVars);
+}
+setTicketStatusRef.operationName = 'SetTicketStatus';
+
+export function setTicketStatus(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(setTicketStatusRef(dcInstance, inputVars));
+}
+
+export const addReplyRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'AddReply', inputVars);
+}
+addReplyRef.operationName = 'AddReply';
+
+export function addReply(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(addReplyRef(dcInstance, inputVars));
 }
 
 export const archiveTicketRef = (dcOrVars, vars) => {
@@ -82,17 +106,17 @@ export function archiveTicket(dcOrVars, vars) {
   return executeMutation(archiveTicketRef(dcInstance, inputVars));
 }
 
-export const listTicketsByQueueRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+export const listTicketsRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'ListTicketsByQueue', inputVars);
+  return queryRef(dcInstance, 'ListTickets');
 }
-listTicketsByQueueRef.operationName = 'ListTicketsByQueue';
+listTicketsRef.operationName = 'ListTickets';
 
-export function listTicketsByQueue(dcOrVars, varsOrOptions, options) {
+export function listTickets(dcOrOptions, options) {
   
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(listTicketsByQueueRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(listTicketsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 
 export const getTicketRef = (dcOrVars, vars) => {
@@ -108,16 +132,16 @@ export function getTicket(dcOrVars, varsOrOptions, options) {
   return executeQuery(getTicketRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 
-export const getTicketByMessageIdRef = (dcOrVars, vars) => {
+export const getTicketByThreadIdRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'GetTicketByMessageId', inputVars);
+  return queryRef(dcInstance, 'GetTicketByThreadId', inputVars);
 }
-getTicketByMessageIdRef.operationName = 'GetTicketByMessageId';
+getTicketByThreadIdRef.operationName = 'GetTicketByThreadId';
 
-export function getTicketByMessageId(dcOrVars, varsOrOptions, options) {
+export function getTicketByThreadId(dcOrVars, varsOrOptions, options) {
   
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(getTicketByMessageIdRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+  return executeQuery(getTicketByThreadIdRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 

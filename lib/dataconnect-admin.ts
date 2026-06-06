@@ -22,7 +22,7 @@ import { initializeApp, getApps } from 'firebase-admin/app';
 import { getDataConnect } from 'firebase-admin/data-connect';
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID ?? 'instasupport-app-development';
-const SERVICE_ID = process.env.DATACONNECT_SERVICE_ID ?? 'instasupport';
+const SERVICE_ID = process.env.DATACONNECT_SERVICE_ID ?? 'instasupport-service';
 const LOCATION = process.env.DATACONNECT_LOCATION ?? 'europe-west1';
 
 function dataConnect() {

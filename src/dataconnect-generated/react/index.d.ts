@@ -1,4 +1,4 @@
-import { CreateTicketData, CreateTicketVariables, UpdateClassificationData, UpdateClassificationVariables, ClaimTicketData, ClaimTicketVariables, CreateDraftData, CreateDraftVariables, CreateReplyAndResolveData, CreateReplyAndResolveVariables, ArchiveTicketData, ArchiveTicketVariables, ListTicketsByQueueData, ListTicketsByQueueVariables, GetTicketData, GetTicketVariables, GetTicketByMessageIdData, GetTicketByMessageIdVariables } from '../';
+import { CreateTicketData, CreateTicketVariables, UpdateClassificationData, UpdateClassificationVariables, ClaimTicketData, ClaimTicketVariables, CreateReplyAndResolveData, CreateReplyAndResolveVariables, SetTicketReadData, SetTicketReadVariables, SetTicketStatusData, SetTicketStatusVariables, AddReplyData, AddReplyVariables, ArchiveTicketData, ArchiveTicketVariables, ListTicketsData, GetTicketData, GetTicketVariables, GetTicketByThreadIdData, GetTicketByThreadIdVariables } from '../';
 import { UseDataConnectQueryResult, useDataConnectQueryOptions, UseDataConnectMutationResult, useDataConnectMutationOptions} from '@tanstack-query-firebase/react/data-connect';
 import { UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 import { DataConnect } from 'firebase/data-connect';
@@ -14,20 +14,26 @@ export function useUpdateClassification(dc: DataConnect, options?: useDataConnec
 export function useClaimTicket(options?: useDataConnectMutationOptions<ClaimTicketData, FirebaseError, ClaimTicketVariables>): UseDataConnectMutationResult<ClaimTicketData, ClaimTicketVariables>;
 export function useClaimTicket(dc: DataConnect, options?: useDataConnectMutationOptions<ClaimTicketData, FirebaseError, ClaimTicketVariables>): UseDataConnectMutationResult<ClaimTicketData, ClaimTicketVariables>;
 
-export function useCreateDraft(options?: useDataConnectMutationOptions<CreateDraftData, FirebaseError, CreateDraftVariables>): UseDataConnectMutationResult<CreateDraftData, CreateDraftVariables>;
-export function useCreateDraft(dc: DataConnect, options?: useDataConnectMutationOptions<CreateDraftData, FirebaseError, CreateDraftVariables>): UseDataConnectMutationResult<CreateDraftData, CreateDraftVariables>;
-
 export function useCreateReplyAndResolve(options?: useDataConnectMutationOptions<CreateReplyAndResolveData, FirebaseError, CreateReplyAndResolveVariables>): UseDataConnectMutationResult<CreateReplyAndResolveData, CreateReplyAndResolveVariables>;
 export function useCreateReplyAndResolve(dc: DataConnect, options?: useDataConnectMutationOptions<CreateReplyAndResolveData, FirebaseError, CreateReplyAndResolveVariables>): UseDataConnectMutationResult<CreateReplyAndResolveData, CreateReplyAndResolveVariables>;
+
+export function useSetTicketRead(options?: useDataConnectMutationOptions<SetTicketReadData, FirebaseError, SetTicketReadVariables>): UseDataConnectMutationResult<SetTicketReadData, SetTicketReadVariables>;
+export function useSetTicketRead(dc: DataConnect, options?: useDataConnectMutationOptions<SetTicketReadData, FirebaseError, SetTicketReadVariables>): UseDataConnectMutationResult<SetTicketReadData, SetTicketReadVariables>;
+
+export function useSetTicketStatus(options?: useDataConnectMutationOptions<SetTicketStatusData, FirebaseError, SetTicketStatusVariables>): UseDataConnectMutationResult<SetTicketStatusData, SetTicketStatusVariables>;
+export function useSetTicketStatus(dc: DataConnect, options?: useDataConnectMutationOptions<SetTicketStatusData, FirebaseError, SetTicketStatusVariables>): UseDataConnectMutationResult<SetTicketStatusData, SetTicketStatusVariables>;
+
+export function useAddReply(options?: useDataConnectMutationOptions<AddReplyData, FirebaseError, AddReplyVariables>): UseDataConnectMutationResult<AddReplyData, AddReplyVariables>;
+export function useAddReply(dc: DataConnect, options?: useDataConnectMutationOptions<AddReplyData, FirebaseError, AddReplyVariables>): UseDataConnectMutationResult<AddReplyData, AddReplyVariables>;
 
 export function useArchiveTicket(options?: useDataConnectMutationOptions<ArchiveTicketData, FirebaseError, ArchiveTicketVariables>): UseDataConnectMutationResult<ArchiveTicketData, ArchiveTicketVariables>;
 export function useArchiveTicket(dc: DataConnect, options?: useDataConnectMutationOptions<ArchiveTicketData, FirebaseError, ArchiveTicketVariables>): UseDataConnectMutationResult<ArchiveTicketData, ArchiveTicketVariables>;
 
-export function useListTicketsByQueue(vars: ListTicketsByQueueVariables, options?: useDataConnectQueryOptions<ListTicketsByQueueData>): UseDataConnectQueryResult<ListTicketsByQueueData, ListTicketsByQueueVariables>;
-export function useListTicketsByQueue(dc: DataConnect, vars: ListTicketsByQueueVariables, options?: useDataConnectQueryOptions<ListTicketsByQueueData>): UseDataConnectQueryResult<ListTicketsByQueueData, ListTicketsByQueueVariables>;
+export function useListTickets(options?: useDataConnectQueryOptions<ListTicketsData>): UseDataConnectQueryResult<ListTicketsData, undefined>;
+export function useListTickets(dc: DataConnect, options?: useDataConnectQueryOptions<ListTicketsData>): UseDataConnectQueryResult<ListTicketsData, undefined>;
 
 export function useGetTicket(vars: GetTicketVariables, options?: useDataConnectQueryOptions<GetTicketData>): UseDataConnectQueryResult<GetTicketData, GetTicketVariables>;
 export function useGetTicket(dc: DataConnect, vars: GetTicketVariables, options?: useDataConnectQueryOptions<GetTicketData>): UseDataConnectQueryResult<GetTicketData, GetTicketVariables>;
 
-export function useGetTicketByMessageId(vars: GetTicketByMessageIdVariables, options?: useDataConnectQueryOptions<GetTicketByMessageIdData>): UseDataConnectQueryResult<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
-export function useGetTicketByMessageId(dc: DataConnect, vars: GetTicketByMessageIdVariables, options?: useDataConnectQueryOptions<GetTicketByMessageIdData>): UseDataConnectQueryResult<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
+export function useGetTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: useDataConnectQueryOptions<GetTicketByThreadIdData>): UseDataConnectQueryResult<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function useGetTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: useDataConnectQueryOptions<GetTicketByThreadIdData>): UseDataConnectQueryResult<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;

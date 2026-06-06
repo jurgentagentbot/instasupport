@@ -41,6 +41,8 @@ export interface Conversation {
   // that holds it, or null if unclaimed.
   ticketStatus?: string;
   claimedBy?: string | null;
+  gmailThreadId?: string; // Gmail thread id, used to load the full conversation
+  threadLoaded?: boolean; // client-only: the full thread has been fetched into msgs
   unread?: number;
   preview: string;
   previewNote?: boolean;

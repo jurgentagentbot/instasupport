@@ -1,24 +1,5 @@
 extend type Query {
   """
-  ✨ Look up a single `KbChunk` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
-  """
-  kbChunk(
-    """
-    The unique ID of the object.
-    """
-    id: UUID
-
-    """
-    The key used to identify the object.
-    """
-    key: KbChunk_Key
-
-    """
-    Fetch the first row based on the filters and ordering.
-    """
-    first: KbChunk_FirstRow
-  ): KbChunk @fdc_generated(from: "KbChunk", purpose: QUERY_SINGLE)
-  """
   ✨ Look up a single `Ticket` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
   """
   ticket(
@@ -38,25 +19,6 @@ extend type Query {
     first: Ticket_FirstRow
   ): Ticket @fdc_generated(from: "Ticket", purpose: QUERY_SINGLE)
   """
-  ✨ Look up a single `TicketDraft` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
-  """
-  ticketDraft(
-    """
-    The unique ID of the object.
-    """
-    id: UUID
-
-    """
-    The key used to identify the object.
-    """
-    key: TicketDraft_Key
-
-    """
-    Fetch the first row based on the filters and ordering.
-    """
-    first: TicketDraft_FirstRow
-  ): TicketDraft @fdc_generated(from: "TicketDraft", purpose: QUERY_SINGLE)
-  """
   ✨ Look up a single `TicketReply` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
   """
   ticketReply(
@@ -75,40 +37,6 @@ extend type Query {
     """
     first: TicketReply_FirstRow
   ): TicketReply @fdc_generated(from: "TicketReply", purpose: QUERY_SINGLE)
-  """
-  ✨ List `KbChunk` objects in the table and return selected fields, optionally filtered by `where` conditions
-  """
-  kbChunks(
-    """
-    Filter condition to narrow down the query results.
-    """
-    where: KbChunk_Filter
-
-    """
-    Order the query results by specific fields.
-    """
-    orderBy: [KbChunk_Order!]
-
-    """
-    Number of rows to skip before starting to return the results.
-    """
-    offset: Int
-
-    """
-    Maximum number of rows to return (defaults to 100 rows).
-    """
-    limit: Int = 100
-
-    """
-    Set to true to return distinct results.
-    """
-    distinct: Boolean = false
-
-    """
-    Filter condition to apply to the groups of aggregate queries.
-    """
-    having: KbChunk_Having
-  ): [KbChunk!]! @fdc_generated(from: "KbChunk", purpose: QUERY_MULTIPLE)
   """
   ✨ List `Ticket` objects in the table and return selected fields, optionally filtered by `where` conditions
   """
@@ -144,40 +72,6 @@ extend type Query {
     having: Ticket_Having
   ): [Ticket!]! @fdc_generated(from: "Ticket", purpose: QUERY_MULTIPLE)
   """
-  ✨ List `TicketDraft` objects in the table and return selected fields, optionally filtered by `where` conditions
-  """
-  ticketDrafts(
-    """
-    Filter condition to narrow down the query results.
-    """
-    where: TicketDraft_Filter
-
-    """
-    Order the query results by specific fields.
-    """
-    orderBy: [TicketDraft_Order!]
-
-    """
-    Number of rows to skip before starting to return the results.
-    """
-    offset: Int
-
-    """
-    Maximum number of rows to return (defaults to 100 rows).
-    """
-    limit: Int = 100
-
-    """
-    Set to true to return distinct results.
-    """
-    distinct: Boolean = false
-
-    """
-    Filter condition to apply to the groups of aggregate queries.
-    """
-    having: TicketDraft_Having
-  ): [TicketDraft!]! @fdc_generated(from: "TicketDraft", purpose: QUERY_MULTIPLE)
-  """
   ✨ List `TicketReply` objects in the table and return selected fields, optionally filtered by `where` conditions
   """
   ticketReplies(
@@ -211,44 +105,4 @@ extend type Query {
     """
     having: TicketReply_Having
   ): [TicketReply!]! @fdc_generated(from: "TicketReply", purpose: QUERY_MULTIPLE)
-  """
-  ✨ List `KbChunk` objects and return selected fields, ordered by vector similarity between the `embedding` field and `compare_embed`.
-  (Alternatively, `compare` can be used if the input is a raw Vector.)
-  """
-  kbChunks_embedding_similarity(
-    """
-    Vector to compare with the stored vectors.
-    """
-    compare: Vector
-
-    """
-    ✨ `_embed` server value variant of `compare` (Vector to compare with the stored vectors.)
-    """
-    compare_embed: Vector_Embed
-
-    """
-    Similarity method to use for vector comparison (defaults to `INNER_PRODUCT`).
-    """
-    method: VectorSimilarityMethod = INNER_PRODUCT
-
-    """
-    Threshold for distance comparison.
-    """
-    within: Float
-
-    """
-    Filter condition to apply when searching for similar vectors.
-    """
-    where: KbChunk_Filter
-
-    """
-    Limit the number of similar vectors returned (defaults to 100 rows).
-    """
-    limit: Int = 100
-
-    """
-    Number of rows to skip before starting to return the results.
-    """
-    offset: Int
-  ): [KbChunk!]! @fdc_generated(from: "KbChunk.embedding", purpose: QUERY_MULTIPLE_BY_SIMILARITY)
 }

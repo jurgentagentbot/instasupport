@@ -3,458 +3,611 @@
 **Companion to:** [PRD.md](PRD.md)
 **Status:** Draft for review
 **Author:** Claude (planning pass)
-**Date:** 2026-06-05
-**Scope:** Phase 1 (MVP) — the P0 requirements. Phase 2/3 hooks are noted but not built.
+**Date:** 2026-06-06
+**Scope:** A **Phase 0 foundation** plus all five product phases. **Phase 0 (foundation) and Phase 1 (the classic inbox) are detailed to build-ready depth;** Phases 2–5 are planned at milestone depth and tightened when each one starts. **Phase 5 (HubSpot contact enrichment) also has its own step-level build doc:** [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md).
 
 ---
 
 ## 0. How to read this plan
 
-The PRD describes *what* to build. This plan describes *how*, in build order, with the architectural
-decisions resolved and the non-obvious integration gotchas called out. It is organized as:
+The PRD describes *what* to build and in what order (a Phase 0 foundation + five product phases). This plan
+describes *how*, with the load-bearing decisions resolved and the non-obvious gotchas called out. It is organized as:
 
-1. **Architecture decisions** (AD-1…AD-7) — the load-bearing choices everything else depends on.
-2. **System data flow** — one diagram of how a single email moves through the system.
-3. **The Data Connect operations contract** — the GraphQL queries/mutations that are the integration seam.
-4. **Milestones M0…M8** — the actual build sequence, with dependencies and per-milestone "done" checks.
-5. **Per-workflow build detail** — node-level notes for each of the four n8n workflows.
-6. **Frontend build detail.**
-7. **Security & auth.**
-8. **Testing**, including the classification eval harness.
-9. **Risk register & open-question gating.**
-10. **Acceptance-criteria traceability matrix.**
+1. **Architecture decisions** (AD-1…AD-9) — the choices everything else depends on, tagged by the phase they bite.
+2. **System data flow** — how one email moves through the Phase 1 system, with later phases layered on.
+3. **The Data Connect operations contract** — the GraphQL queries/mutations that are the integration seam, phased.
+4. **Milestones, by phase** — the actual build sequence with per-milestone "done" checks.
+5. **Per-phase build detail.**
+6. **Security & auth** (mostly Phase 2).
+7. **Testing.**
+8. **Risk register & open-question gating.**
+9. **Acceptance-criteria traceability.**
+10. **Immediate next actions.**
 
-> ⚠️ **Versioning note.** Firebase Data Connect (and its Postgres "SQL Connect" surface) is recent and its
-> GraphQL operation syntax shifts between releases. Every Data Connect snippet below is *shape-accurate but
-> not copy-paste-final* — confirm against the version pinned at project start. The architecture does not depend
-> on exact syntax; only the operation definitions in `dataconnect/` do.
+> ⚠️ **Versioning note.** Firebase Data Connect is recent and its GraphQL operation syntax shifts between
+> releases. Every Data Connect snippet below is *shape-accurate but not copy-paste-final* — confirm against the
+> version pinned at project start. The architecture does not depend on exact syntax; only the operation
+> definitions in `dataconnect/` do.
+
+> 🔁 **What changed from the previous plan (2026-06-05).** The PRD was re-phased. This plan drops the n8n
+> automation layer (Phases 1–3 are plain code in the Next.js app), defers all AI/RAG/knowledge-base work to
+> Phase 4, and moves login (and therefore claiming + the claim race-condition handling) to Phase 2. Phase 1 is
+> now a deliberately small, AI-free, login-free inbox. A fifth phase — read-only HubSpot contact enrichment — was
+> added; it depends only on the Phase 1 inbox and has its own step-level build doc. A **Phase 0 (foundation /
+> walking skeleton)** was also pulled out in front of Phase 1, making the architecture stand-up — DB provisioning,
+> schema deploy, deploy pipeline, end-to-end skeleton — explicit and verifiable before any feature work begins.
 
 ---
 
 ## 1. Architecture decisions
 
-### AD-0 — System of record is SQL (Data Connect / Postgres), not Firestore
+### AD-1 — System of record is SQL (Data Connect / Postgres), not Firestore *(all phases)*
 
-**Decision:** Firebase Data Connect (Cloud SQL for PostgreSQL) is the database — not Firestore. Everything below
-builds on this.
+**Decision:** Firebase Data Connect (Cloud SQL for PostgreSQL) is the database. Everything below builds on this.
 
 **Why SQL/Data Connect fits this app specifically:**
-- **The data is inherently relational.** A ticket has a draft, has replies, has a classification and status. The two
-  queue views filter by *category + status*, and the detail screen joins *ticket + latest draft + replies + citations*.
-  That "combine these linked records and filter them" work is exactly what SQL databases are built for. In Firestore
-  you'd hand-assemble those joins in code and pre-build an index for every filter combination — more plumbing, more ways
-  to get it subtly wrong.
-- **The AI search (RAG) leans on it.** The heart of the draft feature is "find the most relevant knowledge-base
-  snippets" using vector search (the math that measures how similar two pieces of text are). Postgres has a mature,
-  widely-used tool for this (`pgvector`) built right into the same database — which is exactly what the schema already
-  uses. Firestore can do vector search now too, but it's newer and more constrained. For a search-driven feature, the
-  proven path matters.
-- **Direct SQL access is itself a feature.** Querying the data directly with SQL is genuinely useful: ad-hoc reporting
-  ("how many legal tickets last month?"), debugging, exports, future analytics. Switching to Firestore would take that
-  away entirely — there is no SQL in Firestore.
-- **It's already built around this.** The schema, queries, mutations, and the claim-safety logic are all written for
-  SQL. Moving to Firestore means redesigning the data model and rewriting that work — for a database that fits less
-  well. (Listed last on purpose: SQL would be the recommendation even on a blank slate; the existing work just makes
-  switching even less appealing.)
+- **The data is inherently relational.** A ticket has replies (and later a draft, a classification, citations). The
+  queue filters by *status + read-state* (and later *category*); the detail screen joins *ticket + replies* (and
+  later *latest draft + citations*). That "combine linked records and filter them" work is exactly what SQL is built
+  for. In Firestore you'd hand-assemble those joins in code and pre-build an index per filter combination.
+- **Direct SQL access is itself a feature.** Ad-hoc reporting ("how many tickets resolved last week?"), debugging,
+  exports — trivial in SQL, impossible in Firestore.
+- **The Phase 4 AI search (RAG) leans on it.** Vector search over KB snippets uses Postgres's mature `pgvector`,
+  built into the same database. For a search-driven feature, the proven path matters.
+- **It's already built around this.** The schema and operations are written for SQL. SQL would be the recommendation
+  even on a blank slate.
 
-**Trade-off accepted:** Postgres has no Firestore-style realtime listeners; freshness comes from short-interval polling
-instead (see AD-3). Acceptable at 20–100 emails/week.
+**Trade-off accepted:** Postgres has no Firestore-style realtime listeners; freshness comes from short-interval
+polling (AD-4). Fine at 20–100 emails/week.
 
-### AD-1 — A thin trusted API layer sits between the outside world and Data Connect
+### AD-2 — All data access is server-mediated through Next.js *(Phase 1; gate added in Phase 2)*
 
-**Why:** Data Connect queries/mutations are not issued ad hoc by clients — they are *deployed server-side* and
-invoked via generated SDKs ([admin SDK docs](https://firebase.google.com/docs/data-connect/generate-admin-sdk)).
-n8n is an external SaaS; it must not hold a GCP service account, and it cannot "just query Postgres."
+**Why:** Data Connect operations are deployed server-side and invoked via generated SDKs. In Phase 1 there is **no
+login**, so there is no per-user identity to scope client reads to — the simplest, safest design is to let nothing in
+the browser touch the database directly.
 
-**Decision:** All privileged data access goes through **Next.js Route Handlers** (`app/api/*`, App Router) running on
-**Firebase App Hosting**, using the **Data Connect generated Admin SDK** with a Firebase service account. This single backend is the
-only thing that talks to Data Connect with elevated rights.
-
-- **Browser → data:** the Next.js client uses the **generated Data Connect Web SDK** for *user-scoped reads*
-  (queue lists, ticket detail) under an `@auth(level: USER)` policy. Privileged writes go through API routes.
-- **n8n → data:** n8n calls our API routes over HTTPS with an HMAC/shared-secret header. The route verifies the
-  secret, runs the admin operation, returns JSON. n8n never sees GCP credentials.
+**Decision:** The browser only ever talks to our own **Next.js Route Handlers / Server Components** (`app/api/*`,
+App Router on Firebase App Hosting). Those use the **Data Connect Admin SDK** (Firebase service account) to read and
+write. No client-side Data Connect SDK in Phase 1; no `@auth` policy juggling.
 
 ```
-                ┌────────────────────────────────────────────┐
-   browser ────▶│ Next.js (Firebase App Hosting)              │
-  (Firebase     │  • client: Data Connect Web SDK  (USER auth)│──┐
-   Auth user)   │  • server: app/api/* Route Handlers          │  │  Admin SDK
-                │            └─ Data Connect Admin SDK          │  │ (service acct)
-                └────────────────────────────────────────────┘  ▼
-   n8n  ──HMAC──────────────▶  app/api/internal/*  ────────▶  Firebase Data Connect
-  (4 workflows)                                                (Cloud SQL Postgres + pgvector)
+  Phase 1 (no login):
+
+   browser ──HTTP──▶ Next.js (App Hosting) ──Admin SDK──▶ Data Connect (Postgres)
+                       app/api/*  (server)
 ```
 
-**Alternative considered:** Firebase Cloud Functions as the backend instead of Next.js routes. Rejected for Phase 1
-to keep one deployable (Firebase App Hosting) and one language/runtime. Revisit if we adopt Data Connect **event triggers**
-(see AD-2), which are Cloud-Functions-native.
+**Phase 2 adds exactly one thing on top:** a Firebase Auth session check in front of these same routes (AD-6). The
+data path does not change — we just refuse unauthenticated callers. Keeping access server-mediated throughout (rather
+than introducing a user-scoped browser SDK) makes Phase 2 a small lift.
 
-### AD-2 — Ticket-created → draft-generation is chained, not polled
+### AD-3 — Ingestion is a scheduled poll inside the app, not n8n, not a webhook *(Phase 1)*
 
-**Why:** The PRD offers "polled by n8n or triggered via HTTP." Polling Data Connect from n8n means a generic
-HTTP-poll loop against our API — extra latency and load, and it fights the "draft ready when the agent opens it" goal.
+**Why:** The Gmail API has no true inbound webhook, and the PRD dropped n8n. We already have `lib/gmail.ts` reading
+threads directly.
 
-**Decision:** **Workflow 1 chains directly into Workflow 2.** After Workflow 1's create-ticket API call returns the
-new ticket id, if `classification != spam_or_other`, Workflow 1 makes an HTTP call to Workflow 2's webhook with that
-id. No polling, no race on "is the ticket there yet."
+**Decision:** A protected route **`/api/ingest`** does one pass: read new Gmail messages → upsert tickets. It is
+driven by **Google Cloud Scheduler** (every 1 minute) hitting that route in production. Locally it's triggered
+manually (an `npm run ingest` script or a dev button) and/or a dev-only interval — matching the local-first build on
+the Data Connect emulator.
 
-**Future option:** Data Connect **event triggers** (GA'd Nov 2025) can fire a Cloud Function on `Ticket` insert,
-which calls Workflow 2 — this decouples drafting from the ingestion workflow. Adopt in Phase 2 if we move ticket
-creation off n8n.
+- The route is protected by a shared-secret header so only the scheduler (not the public internet) can trigger it.
+- 1-minute polling can occasionally exceed the 60-s goal; if tighter latency is ever needed, escalate to Gmail
+  `users.watch()` → Pub/Sub push → the same route. Not needed for Phase 1 volume.
 
-### AD-3 — The shared queue is "fresh via polling + correct via DB-level CAS," not live sockets
+### AD-4 — The shared queue is "fresh via polling," correctness via the DB *(Phase 1; claim CAS in Phase 2)*
 
-**Why:** This is the single biggest behavioral difference from the original Firestore framing. Data Connect is
-Postgres — there are **no Firestore-style realtime listeners.** The acceptance criterion *"two agents see the same
-state; claiming prevents double-send"* must be satisfied without push.
+**Why:** No realtime push (AD-1). Two agents must not stomp on each other.
 
-**Decision (two independent mechanisms):**
-- **Freshness (best-effort):** the queue and ticket views use **TanStack Query (React Query)** with a short
-  `refetchInterval` (~10–15 s) + `refetchOnWindowFocus`. Two agents converge within one interval. Cheap, good enough
-  for a 20–100-emails/week volume.
-- **Correctness (authoritative):** **claim and send are gated by an atomic conditional update in Postgres**, not by
-  what the UI shows. `claimTicket` updates only rows where `status = 'open'`; if 0 rows change, the claim lost the
-  race and the UI tells the agent "already claimed by X." Send refuses unless the ticket is `claimed` by the caller
-  and not yet `resolved`. The DB is the source of truth; the UI is a cache.
+**Decision (split by phase):**
+- **Phase 1 — freshness:** the queue/detail views poll on a short interval (~12 s) + refetch on window focus
+  (TanStack Query). Two agents converge within one interval. Cheap, good enough at this volume. With no login yet,
+  "who's handling what" is informal in Phase 1.
+- **Phase 2 — correctness:** once login exists, **claiming is gated by an atomic conditional update in Postgres**
+  (compare-and-set), not by what the UI shows — see AD-7. This is what actually prevents two people sending at once.
 
-### AD-4 — Replies send from support@ as a shared identity (recommend; gated by Open Q#4)
+### AD-5 — Replies send from the shared support mailbox; existing OAuth scope must be widened *(Phase 1)*
 
-**Decision (default):** the n8n Gmail node authenticates as **support@instaclause.com** (shared mailbox OAuth, or a
-service account with domain-wide delegation). Replies set `threadId` + `In-Reply-To`/`References` headers so they
-thread correctly and appear to the customer as coming from support@. If Open Q#4 instead says "send as the
-individual agent," each agent needs delegated send-as on support@ and we pass the agent identity through — a larger
-auth lift, so we need the answer **before** building Workflow 3.
+**Decision:** Replies are sent in-thread as the shared mailbox (development@ in build, support@ in production), via
+the Gmail API. Threading is preserved by setting `threadId` + `In-Reply-To`/`References` headers so the customer sees
+a normal reply.
 
-### AD-5 — Embeddings: keep OpenAI `text-embedding-3-small` (1536-dim) per PRD; flag the native alternative
+> ⚠️ **Non-obvious gotcha — the mailbox is currently connected read-only.** The one-time `npm run authorize` today
+> requests a **read-only** Gmail scope (enough to *show* mail). Sending requires a **send** scope
+> (`gmail.send`, or `gmail.modify`). So Phase 1 must **re-run authorization with the widened scope**, which triggers
+> a fresh Google consent screen and replaces the token in `.secrets/`. Plan for this; it's a "why is it asking me to
+> sign in again?" moment, not a bug.
 
-**Why it matters:** Workflow 2 (embed the ticket) and Workflow 4 (embed KB chunks) **must use the identical model
-and dimensionality** or cosine/L2 distances are meaningless. The `Vector(1536)` schema is locked to a 1536-dim model.
+Per-agent "send as me" identity is **not** a Phase 1 concern (no login). If Open Q#2 later wants per-agent sending,
+that rides on Phase 2 auth.
 
-**Decision:** Use OpenAI `text-embedding-3-small` in both workflows, exactly as the PRD specifies.
-**Flagged alternative:** Data Connect's native **`_embed` server value** generates embeddings via Vertex AI inside
-the database, removing the OpenAI dependency and the cross-workflow dimension-drift risk — but it changes dimensions
-(Vertex `text-embedding-004` is 768-dim, so the schema becomes `Vector(768)`) and ties us to Vertex. Worth a 30-min
-spike before M3; not on the critical path.
+### AD-6 — Login is a thin gate added in Phase 2, not a rebuild *(Phase 2)*
 
-### AD-6 — Idempotency everywhere external systems meet the DB
+**Decision:** Firebase Auth + Google OAuth. Restrict to `@instaclause.com` via the OAuth hosted-domain (`hd`) hint
+**and** an authoritative server-side email-domain check on every route/SSR load (the client hint is spoofable). The
+session check wraps the AD-2 routes; the data path is unchanged. Attribution (`sentBy` on replies, `claimedBy` on
+tickets) becomes possible only here.
 
-Gmail polling can re-deliver; n8n can retry; webhooks can fire twice. Therefore:
-- **Ticket creation** is keyed on `gmailMessageId` (unique). Re-ingesting the same message is a no-op upsert, not a
-  duplicate ticket.
-- **Reply send** is guarded by the `status != 'resolved'` precondition + the claim check, so a double-fired send
-  webhook cannot send twice.
-- **KB upsert** deletes-then-inserts chunks per `notionPageId` so a shrunk/edited page never leaves stale chunks.
+### AD-7 — Claim correctness is a compare-and-set, never read-then-write *(Phase 2)*
 
-### AD-7 — Monorepo, one repo, three deployables' worth of config
+**Decision:** `claimTicket` is a *filtered* update — it changes only rows where the ticket is still unclaimed/open,
+and returns the number of rows affected. The server reads `count === 0` as "claim lost / already claimed" and returns
+a 409 the UI handles ("Claimed by X"). Send refuses unless the caller holds the claim and the ticket isn't already
+resolved. The DB is the source of truth; the UI is a cache. Do **not** implement claim as read-then-write — that
+reintroduces the race.
+
+### AD-8 — Idempotency wherever Gmail meets the DB *(Phase 1; extended later)*
+
+Gmail polling can re-deliver the same message; the scheduler can fire twice. Therefore:
+- **One ticket per email thread.** Tickets are keyed on **`gmailThreadId` (unique)**. Re-seeing a thread is an
+  upsert, not a duplicate. `gmailMessageId` stores the first message's id for reference.
+- **New message on an existing thread** does not create a new ticket; it updates the ticket (bump "last activity",
+  flip back to **unread**, and re-open if it was resolved — a customer reply should resurface).
+- **Reply send** (Phase 1) records the sent reply; the send guard against double-send tightens in Phase 2 with the
+  claim check.
+- **KB upsert** (Phase 4) deletes-then-inserts chunks per Notion page so an edited page never leaves stale chunks.
+
+### AD-9 — HubSpot enrichment is a live, server-only, stateless lookup — no schema, no storage *(Phase 5)*
+
+**Why:** The Contact panel needs the sender's real identity (role, company, phone, location), which Gmail doesn't
+give us; HubSpot (the CRM) has it. We want the smallest possible change and no new data to keep in sync.
+
+**Decision:** On opening a conversation, the browser calls our own **`GET /api/contact?email=…`**, which runs a
+server-only helper **`lib/hubspot.ts`** (`lookupContactByEmail`) using a HubSpot Private App token: search the
+contact by email → fetch the associated company → map into the **existing** `Contact` shape → return it (or
+`null`). **Nothing is written back to HubSpot and nothing is stored in our DB**, so Phase 5 adds **no Data Connect
+schema or operations.** A short-lived in-memory cache keyed by email avoids refetching within a session. On missing
+token or HubSpot error, return `null` and the panel falls back to the Gmail data (graceful degradation). This
+mirrors the existing `app/api/conversations` → `lib/gmail.ts` seam. Step-level detail:
+[HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md).
+
+**Dependency:** the Phase 1 inbox (real sender emails) + the existing Contact panel — that's all. Independent of
+login, classification, and drafts, so it can ship any time after Phase 1.
+
+### Repo structure
 
 ```
 instasupport/
 ├── PRDs/                      # PRD.md, IMPLEMENTATION_PLAN.md
 ├── app/                       # Next.js App Router (UI + API routes)
-│   ├── (auth)/                # login, auth guard
-│   ├── queues/                # product-support & legal queue views
-│   ├── tickets/[id]/          # ticket detail + draft editor
+│   ├── page.tsx               # the inbox (queue) — reads tickets from the DB
+│   ├── tickets/[id]/          # ticket detail + reply box   (Phase 1)
+│   ├── (auth)/                # login + auth guard          (Phase 2)
 │   └── api/
-│       └── internal/          # HMAC-protected endpoints called by n8n
-│           ├── tickets/route.ts        # create / update / claim
-│           ├── drafts/route.ts         # write draft + citations
-│           ├── kb/route.ts             # upsert / delete chunks
-│           └── send/route.ts           # frontend → orchestrates Workflow 3
+│       ├── ingest/route.ts    # scheduled Gmail → ticket upsert   (Phase 1, secret-protected)
+│       ├── tickets/route.ts   # list / get / mark read / resolve  (Phase 1)
+│       ├── reply/route.ts     # send in-thread + store reply      (Phase 1)
+│       ├── classify/…         # Gemini classification             (Phase 3)
+│       ├── kb/ , drafts/ …    # KB sync + RAG drafts              (Phase 4)
+│       └── contact/route.ts   # HubSpot lookup by sender email    (Phase 5, server-only)
 ├── dataconnect/               # Data Connect schema + operations (the contract)
 │   ├── schema/schema.gql
-│   └── connector/
-│       ├── queries.gql
-│       └── mutations.gql
+│   └── connector/{queries.gql, mutations.gql}
+├── src/dataconnect-generated/ # auto-generated type-safe SDK — do not hand-edit   (Phase 0)
 ├── lib/
-│   ├── dataconnect-admin.ts   # admin SDK client (service account)
-│   ├── dataconnect-client.ts  # generated web SDK wrapper
-│   └── auth.ts                # Firebase Auth + @instaclause.com guard
-├── eval/                      # classification accuracy harness + 50-email test set
-└── n8n/                       # exported workflow JSON (version-controlled)
+│   ├── gmail.ts               # already exists: read threads (extend with send)   (Phase 1)
+│   ├── dataconnect-admin.ts   # admin SDK client (service account)                (Phase 1)
+│   ├── auth.ts                # Firebase Auth + @instaclause.com guard            (Phase 2)
+│   └── hubspot.ts             # lookupContactByEmail (read-only CRM)              (Phase 5)
+├── eval/                      # classification accuracy harness + 50-email set    (Phase 3)
+└── .secrets/                  # Gmail OAuth token (gitignored) — widen scope in Phase 1
 ```
 
-n8n workflows live in n8n Cloud but their **exported JSON is committed** under `n8n/` so they're reviewable and
-restorable.
+> No `n8n/` directory. Phases 1–3 are plain code in this one app. n8n is reconsidered only in Phase 4 (AD in §5.4)
+> if the Notion sync gets complex enough to earn it.
 
 ---
 
-## 2. System data flow (one inbound email, end to end)
+## 2. System data flow
+
+### Phase 0 — walking skeleton (no real mail yet)
+
+Phase 0 wires every layer before any feature exists — a seed ticket in the DB renders in the deployed app:
 
 ```
-1. Customer emails support@instaclause.com
-2. [W1] n8n Gmail Trigger picks it up (≤60s)  ──▶  parse sender/subject/body/threadId/attachments
-3. [W1] Gemini (gemini-2.0-flash) + Structured Output Parser → {label, confidence, reasoning}
-4. [W1] POST /api/internal/tickets  (HMAC)  ──▶  createTicket mutation (idempotent on gmailMessageId)
-5. [W1] if label != spam_or_other → POST Workflow-2 webhook { ticketId }
-6. [W2] OpenAI embed(ticket body) → searchKbChunks(vector, k=6) → top KB chunks
-7. [W2] Gemini (gemini-2.5-pro) with KB context → draft + cited Notion pages
-8. [W2] POST /api/internal/drafts  ──▶  createDraft mutation (draft + sourceNotionPages)
-9. Agent opens the queue (React Query poll) → sees ticket + confidence; opens detail → sees draft + citations
-10. Agent claims (claimTicket CAS) → edits draft → clicks Send
-11. [frontend] POST /api/internal/send → verifies Firebase session + claim → calls [W3] webhook
-12. [W3] Gmail reply in-thread as support@ → markResolved mutation → record feedback signal
-13. Customer receives reply in the same thread (≤30s); ticket shows resolved
+  git push ──build+deploy──► Next.js (App Hosting) ──SDK──► Data Connect (Ticket, TicketReply)
+                                    ▲                              │
+                                    └──────── renders one ─────────┘
+                                              seed ticket, end to end
+
+  Local dev mirrors this against the PGlite emulator.
 ```
 
-KB stays current independently:
+### Phase 1 — one inbound email, end to end (no AI, no login)
 
 ```
-[W4] every 15 min + on Notion page-update webhook → fetch changed pages → chunk → OpenAI embed
-     → POST /api/internal/kb → deleteChunksByPage + insertMany (upsert) into KbChunk
+INBOUND  (automatic, every ~60s)
+  1. Customer emails the support mailbox
+  2. Cloud Scheduler → POST /api/ingest (secret header)
+  3. lib/gmail.ts reads new messages → parse sender/subject/body/threadId/messageId/time
+  4. upsert Ticket (idempotent on gmailThreadId):
+        • new thread  → create ticket, status=open, isRead=false
+        • known thread→ bump activity, set isRead=false, re-open if resolved
+  ── ticket now visible in the DB within ~60s ──
+
+VIEW  (agent, no login)
+  5. Browser opens the inbox → Next.js server → listTickets(filter,sort) → queue list
+  6. Agent opens a ticket → getTicket(id) for status + lib/gmail.ts reads the live
+     thread by gmailThreadId for the full message history → detail view
+  7. Opening marks it read (setTicketRead)
+
+OUTBOUND  (agent clicks Send)
+  8. Browser → POST /api/reply {ticketId, body}
+  9. lib/gmail.ts sends in-thread as the support mailbox (threadId + References)
+ 10. store TicketReply; agent may then Mark Resolved (setTicketStatus = resolved)
+ 11. Customer gets the reply in the same thread (≤30s)
+```
+
+> **Why the detail view reads the live Gmail thread (AD-2 corollory):** the DB stores what's needed for the *queue*
+> (status, read, resolved, sort) and the first message; the *full conversation* is read live from Gmail by thread id,
+> reusing the existing `lib/gmail.ts`. Our sent replies show up automatically because they're already in the Gmail
+> thread. This avoids a new "every message" table in Phase 1. **Alternative (deferred):** add a `TicketMessage` table
+> and store every message, so the app never has to hit Gmail to render a thread — worth it later if we want full
+> offline history or search; not needed for Phase 1.
+
+### Later phases layer on
+
+```
+Phase 2:  every route above gains a Firebase Auth session check; replies/claims record the user
+Phase 3:  step 4 also calls Gemini → store {classification, confidence}; queue gains category filters
+Phase 4:  after classify → embed ticket → vector-search KB → Gemini draft + citations, shown on open
+          KB stays current via a Notion sync job (schedule + page-update webhook)
+Phase 5:  open a conversation → GET /api/contact?email=… → lib/hubspot.ts → HubSpot (search
+          contact, fetch company) → fill the Contact panel; live, read-only, nothing stored
 ```
 
 ---
 
 ## 3. The Data Connect operations contract
 
-Everything else is glued to these. Define them in `dataconnect/connector/` and **regenerate both the Web SDK and the
-Admin SDK whenever they change** (deployed operations + SDKs must stay in lockstep —
-[admin SDK regeneration note](https://firebase.google.com/docs/data-connect/generate-admin-sdk)). Auth levels are the
-Data Connect `@auth` policy applied to each operation.
+Define these in `dataconnect/connector/` and **regenerate the Admin SDK whenever they change** (deployed operations
++ SDK must stay in lockstep). In Phase 1 every operation is **server-only** (called by Next.js via the Admin SDK);
+Phase 2 adds the auth gate in front of the routes, not on the operations themselves.
 
-| Operation | Type | Caller | Auth | Purpose |
-|---|---|---|---|---|
-| `listTicketsByQueue(classification, statuses, limit, offset)` | query | browser | USER | Queue views; filter by `legal`/`product_support` + status |
-| `getTicket(id)` | query | browser | USER | Detail view: ticket + latest draft + replies (joined) |
-| `searchKbChunks(embedding, k)` | query | API (admin) | NO_ACCESS (server-only) | RAG retrieval via `embedding_similarity(compare:, method: COSINE, limit: k)` |
-| `createTicket(...)` | mutation | API (admin) | server | Idempotent insert keyed on `gmailMessageId` |
-| `updateClassification(id, label, confidence)` | mutation | API + browser | USER/server | Re-classify from UI; also W1 writes initial label |
-| `claimTicket(id, uid)` | mutation | API (admin) | server | **CAS:** `updateMany(where:{id, status:"open"}, data:{status:"claimed", claimedBy:uid})`; returns affected count |
-| `createDraft(ticketId, body, sourceNotionPages, model)` | mutation | API (admin) | server | W2 writes the draft + citations |
-| `createReplyAndResolve(ticketId, body, sentBy, gmailMessageId, draftUsed, draftEdited)` | mutation | API (admin) | server | W3: insert reply + flip status to `resolved` (guarded on not-already-resolved) |
-| `archiveTicket(id)` | mutation | API (admin) | server | Spam auto-archive (P1) |
-| `deleteChunksByPage(notionPageId)` + `insertKbChunks(rows)` | mutations | API (admin) | server | W4 upsert-by-page |
+### Phase 1 operations
 
-**Claim CAS detail** (the correctness lynchpin): `claimTicket` must use a *filtered* update (`updateMany` with a
-`status = "open"` predicate) and return the number of rows changed. The API route interprets `count === 0` as "claim
-lost / already claimed" and surfaces a 409 to the UI. Do **not** implement claim as read-then-write — that reintroduces
-the race.
-
----
-
-## 4. Milestones (build sequence)
-
-Dependencies are real; the PRD's day-by-day is optimistic about ordering (e.g., RAG drafting can't be tested before the
-KB sync + vector op exist, and classification accuracy can't be validated before the 50-email test set is sourced).
-Below, work is grouped into milestones with explicit prerequisites, then mapped back onto the 2-week calendar with
-honest parallel tracks.
-
-### Track map (what can run in parallel)
-
-- **Track A — Platform** (M0→M1→M2): Firebase, Data Connect schema/ops, Auth, Next.js + API layer. *Critical path.*
-- **Track B — Automation** (M3→M4→M5): the four n8n workflows. Depends on the API layer (M2) existing.
-- **Track C — Content/Ops** (runs Day 1): non-engineering — answer Open Qs, source KB docs (#3, #7), build the
-  50-email labeled test set (#3), confirm Gmail admin approval (#2), send identity (#4), data residency (#5).
-  **This is a hard dependency for M6 acceptance and must start immediately.**
-- **Track D — Frontend** (M6): UI. Depends on the Web SDK from M1 and operations from M2.
-
-### M0 — Foundations (prereq: Open Qs #2, #5, #8 answered)
-- Create Firebase project in the **EU region** (`europe-west3`) pending Open Q#5; provision Data Connect (Cloud SQL
-  Postgres). Run the automatic quickstart; confirm the PGlite local emulator works.
-- Scaffold Next.js 14 (App Router) + TypeScript + Tailwind + TanStack Query.
-- Stand up the repo structure (AD-7), commit, wire CI (typecheck/lint) + Firebase App Hosting preview deploys.
-- **Done when:** `firebase deploy --only dataconnect` succeeds against an empty schema; Next.js app deploys to a Firebase App Hosting
-  preview URL.
-
-### M1 — Schema, Auth, generated SDKs (prereq: M0)
-- Translate the PRD data model into `dataconnect/schema/schema.gql`; add the **unique constraint on
-  `Ticket.gmailMessageId`** (AD-6) and the pgvector index on `KbChunk.embedding`.
-- Configure **Firebase Auth + Google OAuth**, restrict to `@instaclause.com` (hosted-domain `hd` param + a server-side
-  email-domain check in `lib/auth.ts`; do not rely on the client hint alone).
-- Generate the **Web SDK** and **Admin SDK**.
-- **Done when:** a non-@instaclause.com Google account is rejected (P0 Auth acceptance); a signed-in user can call a
-  trivial USER-level query through the Web SDK.
-
-### M2 — The Data Connect operations + API layer (prereq: M1) — *the integration seam*
-- Author every operation in §3; deploy them; regenerate SDKs.
-- Build the HMAC-protected `app/api/internal/*` routes that wrap the admin operations (`tickets`, `drafts`, `kb`,
-  `send`). Each verifies the shared secret, validates input (zod), calls the admin SDK, returns JSON.
-- Implement the **claim CAS** and **send guard** semantics here, with unit tests for the race (two concurrent claims →
-  exactly one 200, one 409).
-- **Done when:** Postman/curl can create a ticket, write a draft, claim (and lose a claim), and the KB upsert round-trips.
-
-### M3 — Workflow 4: Notion → KB vector store (prereq: M2 + Open Q#7 Notion DB exists)
-- Built **before** Workflow 2 because RAG drafting needs a populated vector store to retrieve from.
-- See §5.4. Seed the KB with whatever launch docs Track C has sourced.
-- **Done when:** editing a Notion page changes `KbChunk` rows within 15 min; `searchKbChunks` returns sensible
-  top-k for a hand-written query (P0 KB acceptance).
-
-### M4 — Workflow 1: ingestion + triage (prereq: M2 + Open Q#2 Gmail access + Open Q#4 identity)
-- See §5.1. Gmail Trigger → parse → Gemini classify (Structured Output Parser) → `createTicket` → chain to W2.
-- **Done when:** a test email becomes a ticket in the DB within 60 s with a label + confidence (P0 Ingestion +
-  Classification acceptance, accuracy validated separately in M7).
-
-### M5 — Workflow 2 + Workflow 3: drafting + sending (prereq: M3, M4)
-- **W2** (§5.2): embed → `searchKbChunks` → Gemini `gemini-2.5-pro` draft → `createDraft` with citations.
-- **W3** (§5.3): frontend `send` route → Gmail in-thread reply → `createReplyAndResolve` → feedback signal.
-- **Done when:** every non-spam ticket has a non-empty draft on open (P0 Draft acceptance); a sent reply lands in the
-  customer inbox + Gmail Sent within 30 s and the ticket flips to resolved (P0 Reply acceptance).
-
-### M6 — Frontend (prereq: M2 Web SDK; can start in parallel with M3–M5 using seeded data)
-- See §6. Two queue views, ticket detail with draft editor, claim/send/resolve/re-classify, citations panel,
-  confidence display.
-- **Done when:** two logged-in agents on the same ticket converge within a poll interval and cannot double-send
-  (P0 Queue acceptance) — verified with the M2 CAS.
-
-### M7 — End-to-end + classification accuracy validation (prereq: M3–M6 + Track C test set)
-- Run the **eval harness** (§8) over the 50 labeled emails; confirm ≥90% accuracy; tune the prompt/threshold if short.
-- Full happy-path E2E: real email in → draft → claim → edit → send → resolved, in the EU project.
-- **Done when:** accuracy target met and the E2E acceptance criteria all pass.
-
-### M8 — Internal launch (prereq: M7)
-- Onboard all employees via Google SSO; designate legal reviewers (Open Q#1); brief agents; turn on Workflow 4
-  schedule; monitor the first day's queue.
-- Wire P1 quick wins if time: spam auto-archive (`confidence > 0.95 → archiveTicket`), SLA badge.
-
-### Calendar mapping (honest version of the PRD's 2 weeks)
-
-| Days | Critical path (Track A/B/D) | In parallel (Track C) |
+| Operation | Type | Purpose |
 |---|---|---|
-| 1–2 | M0 + start M1 | **Start Day 1:** Open Qs, source KB docs, build 50-email test set, Gmail admin approval |
-| 3–4 | M1 done, M2 (ops + API layer) | KB docs finalized in Notion |
-| 5–6 | M2 done; M3 (Workflow 4) | Test set labeled & frozen |
-| 7–8 | M4 (Workflow 1) + start M6 (UI on seeded data) | Legal reviewers confirmed |
-| 9–10 | M5 (Workflows 2 & 3) | — |
-| 11–12 | M6 UI complete; integrate W3 send | — |
-| 13 | M7 E2E + accuracy validation | — |
-| 14 | M8 launch | — |
+| `upsertTicketFromEmail(threadId, messageId, sender…, subject, body…, receivedAt)` | mutation | Idempotent insert/update keyed on `gmailThreadId` (AD-8). New thread → create; known thread → bump activity, set unread, re-open if resolved |
+| `listTickets(status?, isRead?, orderBy, limit, offset)` | query | The inbox: filter by status (open/resolved/all) + read-state; sort by `receivedAt` |
+| `getTicket(id)` | query | Detail: ticket row + its `TicketReply` rows (thread body read live from Gmail) |
+| `setTicketRead(id, isRead)` | mutation | Mark read on open; toggle back to unread |
+| `setTicketStatus(id, status)` | mutation | `open` ⇄ `resolved` (resolve / re-open) |
+| `addReply(ticketId, body, gmailMessageId, sentAt)` | mutation | Record a sent reply on the ticket |
 
-> **Honest risk on the 2 weeks:** the timeline holds **only if Track C lands by Day 5.** No KB docs → no RAG to test;
-> no labeled test set → the ≥90% acceptance criterion is unverifiable. These are the real schedule risks, not the code.
+### Phase 2 additions
 
----
+| Operation | Type | Purpose |
+|---|---|---|
+| `claimTicket(id, uid)` | mutation | **CAS** (AD-7): filtered update on still-unclaimed rows; returns affected count |
+| `addReply(… , sentBy)` | mutation | Reply now records the signed-in user |
 
-## 5. Per-workflow build detail
+### Phase 3 additions
 
-### 5.1 Workflow 1 — Email Ingestion & Triage
-- **Trigger:** Gmail Trigger node, event `Message Received`, poll **Every Minute**. (1-min polling can occasionally
-  exceed the 60-s goal; if tighter latency is required, switch to Gmail `users.watch()` → Pub/Sub → n8n webhook. Decide
-  here based on observed latency.)
-- **Parse:** extract sender name/email, subject, `text` + `html` bodies, `threadId`, `messageId`, attachments
-  (store attachment metadata; deferring blob storage to Phase 2 unless Track C says otherwise).
-- **Classify:** Google Gemini node (`gemini-2.0-flash`) with the Appendix prompt + a **Structured Output Parser** node
-  enforcing `{label, confidence, reasoning}`. Validate `label ∈ enum`, clamp `confidence ∈ [0,1]`.
-- **Persist:** `POST /api/internal/tickets` (HMAC) → idempotent `createTicket`.
-- **Chain:** if `label != spam_or_other`, `POST` the Workflow-2 webhook with `{ticketId}`. (Spam optionally
-  auto-archived if `confidence > 0.95` — P1.)
+| Operation | Type | Purpose |
+|---|---|---|
+| `setClassification(id, label, confidence)` | mutation | Written by the classifier on ingest; also the manual re-classify path |
+| `listTickets(… , classification?)` | query | Category filter / Legal view |
 
-### 5.2 Workflow 2 — AI Draft Generation
-- **Trigger:** Webhook (called by W1) with `{ticketId}`.
-- **Fetch ticket:** `GET /api/internal/tickets?id=` (or pass the body inline from W1 to save a round-trip).
-- **Embed:** OpenAI `text-embedding-3-small` on the ticket subject+body.
-- **Retrieve:** `POST /api/internal/kb/search` → `searchKbChunks(embedding, k=6)`.
-- **Draft:** Google Gemini node (`gemini-2.5-pro`) with retrieved chunks as context; instruct it to cite which chunks
-  it used and to abstain/hedge when context is thin (avoid hallucinated policy).
-- **Persist:** `POST /api/internal/drafts` → `createDraft` with `sourceNotionPages` JSON (page_id, title, url) for the
-  citations panel.
+### Phase 4 additions
 
-### 5.3 Workflow 3 — Reply Sending
-- **Trigger:** Webhook called by `/api/internal/send` (which has *already* verified the Firebase session and the claim).
-- **Send:** Gmail node, reply-in-thread as support@ (AD-4): set `threadId`, `In-Reply-To`/`References`.
-- **Persist:** `POST /api/internal/tickets` → `createReplyAndResolve` (insert reply, set `resolved`, write the
-  feedback signal `used_as_is | edited | discarded` computed by diffing sent body vs. the stored draft — Phase 2 fuel,
-  cheap to capture now).
-- **Guards:** refuse if ticket already `resolved` or not claimed by the caller (AD-3/AD-6).
+| Operation | Type | Purpose |
+|---|---|---|
+| `searchKbChunks(embedding, k)` | query | RAG retrieval via `embedding_similarity(method: COSINE, limit: k)` (server-only) |
+| `createDraft(ticketId, body, sourceNotionPages, model)` | mutation | Store the AI draft + citations |
+| `deleteChunksByPage(notionPageId)` + `insertKbChunks(rows)` | mutations | KB upsert-by-page (AD-8) |
 
-### 5.4 Workflow 4 — Notion KB Sync
-- **Trigger:** Schedule (15 min) **+** Notion page-update webhook (incremental).
-- **Fetch:** Notion node — list pages in the Support KB database changed since last sync (track a watermark);
-  fetch block content; convert to markdown.
-- **Chunk:** ~500–800 tokens with ~10% overlap; carry `notionPageId`, `notionPageTitle`, `notionPageUrl` on each chunk.
-- **Embed:** OpenAI `text-embedding-3-small` (must match W2 — AD-5).
-- **Upsert:** `POST /api/internal/kb` → `deleteChunksByPage(notionPageId)` then `insertKbChunks(rows)` (AD-6, prevents
-  stale chunks). Archived Notion pages → delete their chunks.
+**Phase 5 adds no Data Connect operations.** HubSpot enrichment is an external API call behind `GET /api/contact`
+— it reads from the CRM and renders straight into the panel, touching neither the schema nor the database (AD-9).
+
+**Claim CAS detail** (the Phase 2 correctness lynchpin): `claimTicket` must be a filtered update (only rows still
+unclaimed) returning rows-changed. The route reads `count === 0` as "already claimed" → 409. Never read-then-write.
 
 ---
 
-## 6. Frontend build detail
-- **Stack:** Next.js App Router, Tailwind, TanStack Query, generated Data Connect Web SDK, Firebase Auth SDK.
-- **Auth gate:** server-side check that `email.endsWith('@instaclause.com')`; legal queue visibility gated on the
-  legal-reviewer set (Open Q#1) via a custom claim or an allowlist table.
-- **Queue views** (`/queues/product-support`, `/queues/legal`): `listTicketsByQueue`, columns = sender, subject,
-  received, **confidence chip** (color-scaled), status. `refetchInterval: 12_000` + focus refetch (AD-3).
-- **Ticket detail** (`/tickets/[id]`): `getTicket` → full thread, classification + confidence, **editable draft
-  textarea** pre-filled from the latest `TicketDraft`, **citations panel** (clickable Notion links from
-  `sourceNotionPages`), action bar: Claim / Send / Mark resolved / Re-classify.
-- **Claim UX:** optimistic claim; on 409 from the CAS, revert and toast "Claimed by {name}."
-- **Send UX:** disabled unless claimed-by-me; on click → `/api/internal/send`; optimistic "Sending…"; on success the
-  ticket moves to resolved and the feedback signal (used_as_is/edited/discarded) is derived from the textarea diff.
+## 4. Milestones, by phase
+
+Dependencies are real. Each milestone lists its prerequisite and a concrete "done when" check tied to a PRD
+acceptance criterion.
+
+### Phase 0 — Foundation / walking skeleton (must-have, before Phase 1 feature work)
+
+No user-facing feature — this stands up the rails Phases 1–5 fill in. Milestones mirror the PRD's Phase 0
+requirement blocks.
+
+**P0-M1 — Firebase project & environment** *(prereq: Open Q#4 region)*
+- Create/confirm the Firebase project; choose the Cloud SQL region (EU — europe-west1/3 — pending Q#4). Pin Node 22
+  (`.nvmrc`); define the env vars + `.secrets/` layout (OAuth client config + mailbox token; never committed).
+- **Done when:** a teammate can clone the repo and, per the README, run the app locally against the emulator.
+
+**P0-M2 — Database provisioning & schema deploy** *(prereq: P0-M1)*
+- Stand up Data Connect (Cloud SQL Postgres) + the local PGlite emulator. Author `dataconnect/schema/schema.gql`
+  with the **Phase 1 fields only** (Ticket, TicketReply) + the **unique constraint on `Ticket.gmailThreadId`**
+  (AD-8); `firebase deploy --only dataconnect`.
+- **Done when:** the Phase 1 tables exist in both the emulator and the deployed database.
+
+**P0-M3 — Data access layer (operations + SDK)** *(prereq: P0-M2)*
+- Define the Phase 1 operations from §3 (`listTickets`, `getTicket`, `upsertTicketFromEmail`, `setTicketRead`,
+  `setTicketStatus`, `addReply`); regenerate the type-safe SDK in `src/dataconnect-generated/`. Point the inbox at
+  Data Connect instead of a live Gmail read (the AD-2 server-mediated path) + add TanStack Query.
+- **Done when:** the inbox renders from the database, not from a live Gmail read.
+
+**P0-M4 — Deploy pipeline (CI/CD)** *(prereq: P0-M1)*
+- Configure Firebase App Hosting (Cloud Run) to build + deploy on push, including Data Connect schema changes.
+- **Done when:** a push to the main branch produces a live, updated deployment.
+
+**P0-M5 — Walking skeleton** *(prereq: P0-M3, P0-M4)*
+- Seed one test ticket (by hand or a seed script); confirm it renders in the deployed UI — no ingestion, no sending
+  yet. Proves browser → API → Data Connect end to end.
+- **Done when:** a test ticket in the database is visible in the deployed app.
+
+### Phase 1 — Classic inbox (first usable product, built on Phase 0)
+
+**P1-M1 — Ingestion** *(prereq: Phase 0 complete; widen Gmail OAuth scope, AD-5)*
+- Re-run `npm run authorize` with the **send-capable scope** so the same token can later reply.
+- Build `/api/ingest` (secret-protected): `lib/gmail.ts` reads new messages → `upsertTicketFromEmail` (idempotent).
+- Wire Cloud Scheduler (prod) / an `npm run ingest` trigger (local) at ~60 s.
+- **Done when:** a test email becomes a ticket in the DB within 60 s; sending the same email twice does not create a
+  second ticket (PRD Ingestion acceptance + idempotency).
+
+**P1-M2 — Queue UI from the DB** *(prereq: P1-M1)*
+- Build out the full queue on the (already DB-backed, from Phase 0) inbox via `listTickets`.
+- Row = sender, subject, received time, status, read/unread indicator.
+- Sorting (newest/oldest) + filtering (status: open/resolved/all; read: unread-only/all); poll ~12 s (AD-4).
+- **Done when:** all ingested tickets appear; changing sort/filter reorders/narrows the list correctly (PRD Queue +
+  Sorting acceptance).
+
+**P1-M3 — Ticket detail + read/unread + resolve** *(prereq: P1-M2)*
+- `/tickets/[id]`: `getTicket` for status + `lib/gmail.ts` live thread for the full conversation (AD-2 corollary).
+- Opening marks read (`setTicketRead`); manual toggle back to unread.
+- Mark resolved / re-open (`setTicketStatus`).
+- **Done when:** opening an unread ticket flips it to read; resolving removes it from the default open view and it
+  reappears under the resolved filter (PRD Read/Unread + Mark Resolved acceptance).
+
+**P1-M4 — Reply in-thread** *(prereq: P1-M1 send scope, P1-M3)*
+- Extend `lib/gmail.ts` with a send-in-thread function; build `/api/reply` → send + `addReply`.
+- Reply box on the detail view; on success the live thread shows the new reply.
+- **Done when:** a sent reply lands in the customer inbox + the mailbox Sent folder within 30 s and shows in the
+  ticket thread (PRD Reply acceptance).
+
+**P1-M5 — E2E + internal soft launch** *(prereq: P1-M1…M4)*
+- Full happy path against development@: email in → ticket → open (read) → reply → resolve.
+- gstack `/qa` pass over inbox/detail/reply.
+- **Done when:** the E2E path passes end to end; team starts using it internally (no login yet).
+
+### Phase 2 — Team login *(prereq: Phase 1 shipped; Open Q#5 legal reviewers only matters in P3)*
+
+**P2-M1 — Auth gate.** Firebase Auth + Google OAuth, `@instaclause.com` restriction (`hd` + server-side check,
+AD-6). Wrap all AD-2 routes/SSR loads. **Done when:** a non-@instaclause.com account is rejected; an @instaclause.com
+account gets in (PRD Auth acceptance).
+
+**P2-M2 — Attribution + claim.** `sentBy` on replies; `claimTicket` CAS (AD-7) + claimed state in the UI with the
+409 "already claimed" handling. **Done when:** two signed-in agents converge within a poll interval and cannot
+double-send (PRD claim acceptance) — verified with a concurrent-claim unit test + two-browser QA.
+
+### Phase 3 — AI classification *(prereq: Phase 2; Open Q#5 legal reviewers, Q#6 50-email test set)*
+
+**P3-M1 — Classify on ingest.** In `/api/ingest`, after upsert, call Gemini (`gemini-2.0-flash`) with the Appendix
+prompt + a structured-output check enforcing `{label, confidence, reasoning}`; validate `label ∈ {product_support,
+legal, spam, other}`, clamp confidence; `setClassification`. **Done when:** new tickets carry a label + confidence.
+
+**P3-M2 — Category views + re-classify.** Add the `classification` filter (incl. a Legal view; legal-reviewer
+visibility per Q#5); manual re-classify (manual label wins). **Done when:** the Legal view shows only legal tickets;
+a manual change sticks.
+
+**P3-M3 — Accuracy validation.** `eval/` harness over the 50 labeled emails (Q#6) → accuracy + 3×... confusion
+matrix + every miss with the model's reasoning; tune prompt/threshold if short; re-runnable in CI. **Done when:**
+≥90% on the frozen test set (PRD Classification acceptance).
+
+### Phase 4 — AI drafts + knowledge base *(prereq: Phase 3; Open Q#7 Notion KB)*
+
+**P4-M1 — KB sync.** Notion → fetch changed pages → chunk (~500–800 tokens, ~10% overlap, carry page id/title/url) →
+embed (OpenAI `text-embedding-3-small`) → `deleteChunksByPage` + `insertKbChunks` (AD-8). Schedule ~15 min + Notion
+page-update webhook. Decide build-vs-n8n here (§5.4). **Done when:** editing a Notion page changes `KbChunk` rows
+within 15 min; `searchKbChunks` returns sensible top-k.
+
+**P4-M2 — RAG drafts.** After classify (non-spam): embed ticket → `searchKbChunks(k≈6)` → Gemini
+(`gemini-2.5-pro`) draft with citations → `createDraft`. Editable draft + citations panel on the detail view; human
+still sends. **Done when:** every non-spam ticket has a non-empty draft on open (PRD Draft acceptance).
+
+**P4-M3 — Feedback loop.** Capture used-as-is / edited / discarded (diff sent body vs. stored draft); admin review of
+good answers; KB-gap surfacing. **Done when:** feedback signal recorded per send; admin can flag good answers.
+
+### Phase 5 — HubSpot contact enrichment *(prereq: Phase 1 inbox only; Open Q#8 HubSpot token)*
+
+Full step-level plan in [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md). Two milestones:
+
+**P5-M1 — Server lookup.** Mint a HubSpot Private App token (read scopes `crm.objects.contacts.read`,
+`crm.objects.companies.read`) into `.env.local` as `HUBSPOT_TOKEN` (Open Q#8). Build `lib/hubspot.ts`
+(`lookupContactByEmail`: search contact by email → fetch associated company → map to the `Contact` shape; return
+`null` on no-match / missing-token / error) and the `GET /api/contact?email=…` route (AD-9). **Done when:**
+`curl /api/contact?email=<known>` returns the mapped contact; an unknown email returns `{ contact: null }`.
+
+**P5-M2 — Wire the panel.** In `DetailsPanel.tsx`, fetch on open, overlay non-empty HubSpot fields onto the Gmail
+contact, with three states (Looking up / Found / Not in HubSpot) and a per-email in-memory cache. **Done when:**
+opening a conversation whose sender is in HubSpot fills role/company/phone/location; one who isn't shows "Not in
+HubSpot" (PRD Phase 5 acceptance).
+
+### Honest calendar (Phase 0 + Phase 1)
+
+**Phase 0 — Foundation (~2–3 days, before feature work)**
+
+| Day | Work |
+|---|---|
+| 1 | P0-M1 Firebase project + region + Node pin + secrets/env layout |
+| 1–2 | P0-M2 provision Data Connect + emulator + deploy Ticket/TicketReply schema |
+| 2 | P0-M3 core operations + SDK regen; point the inbox at Data Connect |
+| 3 | P0-M4 deploy pipeline live; P0-M5 walking skeleton verified (test ticket DB → UI) |
+
+**Phase 1 — Classic inbox (~2 weeks of feature work, after Phase 0)**
+
+| Days | Work |
+|---|---|
+| 1–2 | Confirm mailbox access + verify the Phase 0 foundation is in place; widen Gmail scope |
+| 3–5 | P1-M1 ingestion (60-s + idempotency check) |
+| 6–8 | P1-M2 full queue: list, sort, filter, read-dot |
+| 9–10 | P1-M3 detail + read/unread + resolve |
+| 11–12 | P1-M4 reply in-thread |
+| 13 | P1-M5 E2E on development@ |
+| 14 | Internal soft launch |
+
+> **Real schedule risk for Phase 1 is small** — no test set, no KB, no AI to gate it. The two things that *can*
+> block you are (a) Gmail admin approval / scope re-consent (Open Q#1, AD-5) and (b) getting the EU region right
+> before provisioning in Phase 0 (Open Q#4). Both are Day-1 items.
 
 ---
 
-## 7. Security & auth
-- **Domain restriction (defense in depth):** OAuth `hd=instaclause.com` *and* a server-side email-domain assertion on
-  every API route and SSR load. The client hint is spoofable; the server check is authoritative (P0 Auth acceptance).
-- **n8n ↔ API:** HMAC signature (shared secret in n8n credentials + Firebase App Hosting secrets) on every `/api/internal/*` call;
-  reject on mismatch or stale timestamp (replay guard).
-- **Service account:** least-privilege Data Connect admin credentials in Firebase App Hosting secrets only; never in n8n or the client
-  bundle.
-- **Secrets inventory:** Gemini API key, OpenAI API key, Notion integration token, Gmail OAuth (support@), Firebase
-  service account, n8n↔API HMAC secret, Firebase Auth web config. Map: *n8n holds* the AI/Notion/Gmail/HMAC creds;
-  *Firebase App Hosting holds* the service account + HMAC + Auth config.
-- **LLM trust boundary:** treat Gemini output as untrusted — validate the classification JSON against the enum, and
-  never let draft text trigger a send (human-in-the-loop is the control, per Goal #4).
-- **PII/residency:** EU region for Data Connect (Open Q#5); note that Gemini/OpenAI calls leave the EU unless
-  EU-resident endpoints are configured — flag for legal sign-off before go-live.
+## 5. Per-phase build detail
+
+### 5.1 Phase 1 — ingestion (`/api/ingest`)
+- **Trigger:** Cloud Scheduler → `POST /api/ingest` with a secret header; reject on mismatch. Local: `npm run
+  ingest` or a dev interval.
+- **Read:** reuse `lib/gmail.ts` to list messages newer than the last watermark (store the last-seen timestamp/historyId).
+- **Parse:** sender name/email, subject, `text` + `html` body, `threadId`, `messageId`, received time. Attachment
+  metadata only for now (defer blob storage).
+- **Persist:** `upsertTicketFromEmail` keyed on `gmailThreadId` (AD-8): new → create (open, unread); known → bump
+  activity, set unread, re-open if resolved.
+
+### 5.2 Phase 1 — queue + detail + reply
+- **Stack:** Next.js App Router, Tailwind, TanStack Query. Data via server routes (AD-2); no client DB SDK.
+- **Queue (`app/page.tsx`):** `listTickets`; columns sender/subject/received/status/read-dot; sort + filter
+  controls; `refetchInterval: 12_000` + focus refetch.
+- **Detail (`/tickets/[id]`):** `getTicket` for status/replies + `lib/gmail.ts` live thread for the full
+  conversation; opening marks read; action bar = Reply / Mark resolved (Re-open) / Mark unread.
+- **Reply:** `/api/reply` → `lib/gmail.ts` send-in-thread (AD-5) → `addReply`; optimistic "Sending…"; live thread
+  refreshes to show it.
+
+### 5.3 Phase 2 — auth
+- OAuth `hd=instaclause.com` **and** a server-side `email.endsWith('@instaclause.com')` assertion on every route/SSR
+  load (client hint is spoofable). Session via Firebase Auth SDK. Then layer attribution + claim (AD-7) on top.
+
+### 5.4 Phase 3 — classification
+- Gemini `gemini-2.0-flash` call inside ingest with the Appendix prompt + structured-output enforcement; treat model
+  output as untrusted (validate against the enum, clamp confidence). Manual re-classify overrides the AI label.
+
+### 5.5 Phase 4 — KB sync + RAG (build-vs-n8n decision)
+- **KB sync:** chunk + embed Notion pages → `KbChunk` (pgvector); upsert-by-page (AD-8). Embedding model **must
+  match** between the KB sync and the ticket-embed step or distances are meaningless — pin one config.
+  - **Decision point:** implement the sync as a scheduled job in the app (default — one codebase, one deploy), **or**
+    reintroduce **n8n** here if the Notion plumbing (incremental sync, webhooks, retries) gets gnarly enough to earn a
+    visual tool. Decide when Phase 4 starts; nothing earlier depends on it.
+- **RAG draft:** embed ticket → `searchKbChunks` → Gemini `gemini-2.5-pro` with retrieved chunks; instruct it to
+  cite chunks and hedge when context is thin (avoid hallucinated policy). Store draft + `sourceNotionPages`.
+
+### 5.6 Phase 5 — HubSpot contact enrichment
+- **Pattern:** mirrors the existing `app/api/conversations` → `lib/gmail.ts` seam — a thin server route over a
+  focused server-only helper. Plain `fetch` to HubSpot with `Authorization: Bearer ${HUBSPOT_TOKEN}`; no new npm
+  dependency, no schema (AD-9).
+- **Lookup:** `POST /crm/v3/objects/contacts/search` (filter `email EQ`), then the associated company
+  (`?associations=companies` → `GET …/companies/{id}`). Map per the PRD field table.
+- **Resilience:** on-demand only (not whole-inbox), per-email cache, and `null`-on-failure so the panel quietly
+  falls back to the Gmail data. See HUBSPOT_CONTACT_ENRICHMENT.md for the step-by-step.
 
 ---
 
-## 8. Testing
-
-### Classification eval harness (`eval/`) — gates the ≥90% acceptance criterion
-- Input: the 50 labeled historic emails (Open Q#3), CSV `{subject, body, gold_label}`.
-- Script: runs each through the exact production classification prompt against `gemini-2.0-flash`, computes overall
-  accuracy + a 3×3 confusion matrix + lists every miss with the model's `reasoning`.
-- Output: pass/fail at the 90% bar; the confusion matrix tells us whether misses cluster (e.g., legal↔product
-  boundary) so we tune the prompt rather than guess. Re-runnable in CI so prompt edits don't regress accuracy.
-
-### Other testing
-- **Unit:** API routes (claim CAS race, send guard, HMAC verify, idempotent create) — the correctness-critical code.
-- **Integration:** each workflow against the local Data Connect emulator with fixture payloads.
-- **E2E (M7):** real email → resolved, timed against the 60-s and 30-s SLAs.
-- **Manual QA:** the gstack `/qa` browser flow over the queue/detail/send UI before launch.
+## 6. Security & auth
+- **Phase 1 (no user login — deliberate):** the app is internal (run locally / behind the company network). The only
+  secrets that matter are the **Gmail OAuth token** in `.secrets/` (now send-capable, AD-5) and the **`/api/ingest`
+  shared secret** so randoms can't trigger ingestion. The Data Connect **service account** lives in App Hosting
+  secrets only — never in the client bundle.
+- **Phase 2 (login):** domain restriction as defense-in-depth — OAuth `hd` hint *and* an authoritative server-side
+  email-domain check on every route/SSR load (AD-6). This is the PRD Auth acceptance gate.
+- **Phase 3–4 (AI):** treat LLM output as untrusted — validate classification JSON against the enum; **never** let
+  draft text trigger a send (human-in-the-loop is the control, PRD Goal #4). Note Gemini/OpenAI calls leave the EU
+  unless EU endpoints are configured — flag for legal before Phase 3/4 go-live (Open Q#4 residency).
+- **Phase 5 (HubSpot):** the `HUBSPOT_TOKEN` lives only on the server (`.env.local`, gitignored — same pattern as
+  the ingest secret); the browser only ever receives the handful of mapped display fields, never the token. Read
+  scopes only. Note HubSpot is a US CRM — contact lookups leave the EU; flag for legal alongside the AI residency
+  note (Open Q#4).
+- **Secrets inventory (grows by phase):** Gmail OAuth + ingest secret (P1) → Firebase Auth config + service account
+  (P1/P2) → Gemini key (P3) → OpenAI key + Notion token (P4) → HubSpot Private App token (P5).
 
 ---
 
-## 9. Risk register & open-question gating
+## 7. Testing
 
-| Risk / unknown | Impact | Gates | Mitigation |
+### Phase 1 (the critical correctness)
+- **Unit:** `upsertTicketFromEmail` idempotency (same message twice → one ticket; new message on a thread → unread +
+  re-open); `/api/ingest` secret check; reply send path.
+- **Integration:** ingestion against the local Data Connect emulator with fixture Gmail payloads.
+- **E2E (P1-M5):** real email → ticket → read → reply → resolved, timed against the 60-s and 30-s SLAs.
+- **Manual QA:** gstack `/qa` over inbox/detail/reply.
+
+### Phase 2
+- Concurrent-claim unit test (two claims → exactly one 200, one 409); auth rejection test (non-@instaclause.com).
+
+### Phase 3 — classification eval harness (`eval/`) — gates the ≥90% bar
+- Input: 50 labeled historic emails (Open Q#6), CSV `{subject, body, gold_label}`.
+- Runs each through the **exact production prompt** against `gemini-2.0-flash`; outputs accuracy + a confusion matrix
+  + every miss with the model's reasoning, so misses that cluster (e.g. legal↔product) get a prompt fix, not a guess.
+  Re-runnable in CI so prompt edits don't regress.
+
+### Phase 4
+- KB sync timing (Notion edit → `KbChunk` ≤15 min); retrieval sanity on hand-written queries; draft-non-empty check.
+
+### Phase 5
+- `lib/hubspot.ts`: known email → mapped object; unknown email → `null`; missing token / HubSpot error → `null`
+  (graceful degradation, no crash). Panel renders Found / Not-in-HubSpot / Looking-up correctly; the per-email cache
+  prevents a refetch when flipping between conversations.
+
+---
+
+## 8. Risk register & open-question gating
+
+| Risk / unknown | Phase | Impact | Mitigation |
 |---|---|---|---|
-| **No labeled test set** (Open Q#3) | Can't verify 90% accuracy → can't sign off triage | M7 | Track C builds it Day 1–5; freeze before M4 |
-| **No KB docs at launch** (Open Q#3/#7) | RAG retrieves nothing → empty/weak drafts | M3, M5 | Seed minimum viable KB (top FAQs + key policies) before M3 |
-| **Gmail admin approval** (Open Q#2) | Can't ingest or send | M4 | Confirm Day 1; OAuth consent + scopes for support@ |
-| **Send identity undecided** (Open Q#4) | Reworks Workflow 3 auth | M5 | Need answer before M5; default = shared support@ (AD-4) |
-| **Data residency** (Open Q#5) | Wrong region = migration later | M0 | Default `europe-west3`; confirm before provisioning |
-| **Data Connect syntax drift** | Operation snippets may not be literal | M2 | Pin version; treat §3 as shape, verify at build |
-| **Polling latency >60 s** | Misses Ingestion SLA | M4 | Measure; escalate to `watch()`+Pub/Sub if needed |
-| **No realtime push** (AD-3) | Agents see stale queue briefly | M6 | Poll + authoritative claim CAS; acceptable at this volume |
-| **Embedding model drift** between W2/W4 (AD-5) | Garbage retrieval | M3/M5 | Single shared config; or native `_embed` |
-| **GraphQL schema-first comfort** (Open Q#8) | Team velocity | M1 | Confirm Day 1; pair on first operations |
+| **Gmail scope is read-only today** (AD-5) | 1 | Can't reply until re-consented | Re-run `npm run authorize` with send scope in P1-M1; expect a fresh consent screen |
+| **Gmail admin approval** (Open Q#1) | 1 | Can't ingest or send at all | Confirm Day 1; OAuth consent + scopes for the mailbox |
+| **Data residency / region** (Open Q#4) | 0 | Wrong region = painful migration later | Default `europe-west3`; confirm **before** provisioning in Phase 0 (P0-M2) |
+| **Polling latency >60 s** (AD-3) | 1 | Misses Ingestion SLA | Measure; escalate to `watch()`+Pub/Sub only if needed |
+| **No realtime push** (AD-4) | 1–2 | Agents briefly see a stale queue | Poll + (P2) authoritative claim CAS; fine at this volume |
+| **Send identity (shared vs per-agent)** (Open Q#2) | 2 | Reworks send path | Default shared mailbox (AD-5); per-agent rides on P2 auth if wanted |
+| **No labeled test set** (Open Q#6) | 3 | Can't verify 90% accuracy | Build it before Phase 3; freeze before P3-M3 |
+| **LLM output untrusted** | 3–4 | Bad label / hallucinated reply | Validate enum; human-in-the-loop on every send |
+| **No KB docs / Notion DB** (Open Q#7) | 4 | RAG retrieves nothing | Seed a minimum KB before P4-M2 |
+| **Embedding model drift** (§5.5) | 4 | Garbage retrieval | One shared embedding config across sync + ticket-embed |
+| **No HubSpot token** (Open Q#8) | 5 | Can't build enrichment | The one external dependency; mint the Private App token on Day 1 of Phase 5 |
+| **HubSpot rate limits** | 5 | Throttled lookups | On-demand (not whole-inbox) + per-email cache keep us far under ~100 calls/10 s |
+| **Contact data leaves the EU** | 5 | Residency | HubSpot is a US CRM; flag for legal with the AI residency note (Open Q#4) |
+| **Data Connect syntax drift** | all | Snippets not literal | Pin version; treat §3 as shape, verify at build |
 
 ---
 
-## 10. Acceptance-criteria traceability
+## 9. Acceptance-criteria traceability
 
-| PRD P0 acceptance criterion | Delivered by | Verified how |
-|---|---|---|
-| Test email → ticket in UI ≤60 s | M4 + M6 | E2E timing in M7 |
-| ≥90% classification accuracy on 50 emails | M4 + M7 | Eval harness (§8) |
-| Every non-spam ticket has a non-empty draft on open | M5 | E2E + spot check in M7 |
-| Two agents see same state; claim prevents double-send | M2 (CAS) + M6 | Concurrent-claim unit test + manual two-browser QA |
-| Sent reply in customer inbox + Sent folder ≤30 s | M5 | E2E timing in M7 |
-| Non-@instaclause.com account cannot access | M1 | Auth rejection test |
-| Notion edit reflected in drafts ≤15 min | M3 | KB sync timing test |
+| PRD acceptance criterion | Phase | Delivered by | Verified how |
+|---|---|---|---|
+| Phase 1 tables exist (emulator + deployed) | 0 | P0-M2 | `firebase deploy --only dataconnect` + inspect |
+| Inbox renders from the DB, not a live Gmail read | 0 | P0-M3 | Load the inbox; confirm it reads tickets, not Gmail |
+| Push to main → live deployment | 0 | P0-M4 | CI/CD run |
+| Test ticket in DB → visible in deployed UI (skeleton) | 0 | P0-M5 | Seed a ticket + open the deployed app |
+| Test email → ticket ≤60 s | 1 | P1-M1 | E2E timing in P1-M5 |
+| Same email twice → one ticket | 1 | P1-M1 | Idempotency unit test |
+| Queue list shows status/read; sort + filter work | 1 | P1-M2 | Manual + unit on `listTickets` |
+| Open unread ticket → read; resolve hides from open view | 1 | P1-M3 | Manual QA |
+| Sent reply in customer inbox + Sent folder ≤30 s | 1 | P1-M4 | E2E timing in P1-M5 |
+| Non-@instaclause.com account cannot access | 2 | P2-M1 | Auth rejection test |
+| Two agents see same state; claim prevents double-send | 2 | P2-M2 (CAS) | Concurrent-claim test + two-browser QA |
+| ≥90% classification accuracy on 50 emails | 3 | P3-M1/M3 | Eval harness (§7) |
+| Every non-spam ticket has a non-empty draft on open | 4 | P4-M2 | E2E + spot check |
+| Notion edit reflected in drafts ≤15 min | 4 | P4-M1 | KB sync timing test |
+| Sender in HubSpot → panel filled (company/phone/role/location) | 5 | P5-M2 | Open a known contact's conversation |
+| Sender not in HubSpot → "Not in HubSpot" (email still shown) | 5 | P5-M2 | Manual + `null` unit test |
 
 ---
 
-## 11. Immediate next actions
+## 10. Immediate next actions (to start Phase 0 → Phase 1)
 
-1. **Track C, today:** get answers to Open Qs #1, #2, #4, #5, #7; start assembling the 50-email labeled test set and the
-   launch KB docs. *(These, not the code, are the schedule's long pole.)*
-2. **M0:** provision the Firebase project in the chosen EU region and run the Data Connect quickstart.
-3. **Decide AD-5** (OpenAI vs. native `_embed`) with a 30-min spike before M3.
-4. Confirm Open Q#8 (GraphQL schema-first comfort) with whoever owns `dataconnect/`.
+1. **Decide the EU region** (Open Q#4) **before** provisioning Data Connect — it's the first Phase 0 step and the
+   hardest to change later.
+2. **Phase 0 (P0-M1…M5):** stand up the Firebase project + region, provision Data Connect and deploy the
+   Ticket/TicketReply schema, define the core operations + regenerate the SDK, get the deploy pipeline live, and
+   verify the walking skeleton (a seed ticket round-trips DB → deployed UI).
+3. **Confirm Gmail admin approval** (Open Q#1) and that we can **widen the OAuth scope to send** (AD-5) — the one
+   thing that can block both ingestion and replies once Phase 1 starts.
+4. Then walk P1-M1 → P1-M5 in order; ingestion (P1-M1) is the Phase 1 critical path — everything else reads what it
+   writes.
 
-> When you're ready to build, M0→M2 (platform + the operations contract) is the critical path — everything else hangs
-> off the operations in §3. I'd start there.
+> Phases 2–5 stay at this planning depth until Phase 1 ships; tighten each one's milestones when you start it.
+> (Phase 5 already has step-level detail in [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md) and can
+> slot in any time after Phase 1.)

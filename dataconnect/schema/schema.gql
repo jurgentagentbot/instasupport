@@ -4,8 +4,8 @@
 # 1. Tickets
 type Ticket @table {
   id: UUID! @default(expr: "uuidV4()")
-  gmailThreadId: String!
-  gmailMessageId: String! @unique
+  gmailThreadId: String! @unique
+  gmailMessageId: String!
   senderEmail: String!
   senderName: String
   subject: String!
@@ -13,23 +13,14 @@ type Ticket @table {
   bodyHtml: String
   receivedAt: Timestamp!
   status: String!          # e.g., "open", "claimed", "resolved", "archived"
+  isRead: Boolean! @default(expr: "false")   # Phase 1: unread until an agent opens it
   classification: String   # e.g., "product_support", "legal", "spam_or_other"
   classificationConfidence: Float
-  claimedBy: String        # Firebase Auth UID of the agent (nullable)
+  claimedBy: String        # email of the agent who claimed it (nullable, human-readable)
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
-# 2. AI-generated draft replies
-type TicketDraft @table {
-  id: UUID! @default(expr: "uuidV4()")
-  ticket: Ticket!          # Implicitly adds ticketId column pointing to Ticket
-  draftBody: String!
-  sourceNotionPages: String   # JSON string storing source pages citations
-  modelUsed: String!
-  generatedAt: Timestamp! @default(expr: "request.time")
-}
-
-# 3. Sent replies and feedback signals
+# 2. Sent replies and feedback signals
 type TicketReply @table {
   id: UUID! @default(expr: "uuidV4()")
   ticket: Ticket!          # Implicitly adds ticketId column pointing to Ticket
@@ -39,15 +30,4 @@ type TicketReply @table {
   gmailMessageId: String!
   draftUsed: Boolean!
   draftEdited: Boolean!
-}
-
-# 4. Knowledge Base chunks synced from Notion with vectors
-type KbChunk @table {
-  id: UUID! @default(expr: "uuidV4()")
-  notionPageId: String!
-  notionPageTitle: String!
-  notionPageUrl: String!
-  content: String!
-  embedding: Vector! @col(size: 1536) # OpenAI text-embedding-3-small dimensions (1536)
-  syncedAt: Timestamp! @default(expr: "request.time")
 }

@@ -1,9 +1,3 @@
-extend type TicketDraft {
-  """
-  ✨ Implicit foreign key field based on `TicketDraft`.`ticket`. It must match the value of `Ticket`.`id`. See `@ref` for how to customize it.
-  """
-  ticketId: UUID! @fdc_generated(from: "TicketDraft.ticket", purpose: IMPLICIT_REF_FIELD)
-}
 extend type TicketReply {
   """
   ✨ Implicit foreign key field based on `TicketReply`.`ticket`. It must match the value of `Ticket`.`id`. See `@ref` for how to customize it.

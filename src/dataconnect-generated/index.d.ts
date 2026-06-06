@@ -11,6 +11,17 @@ export type DateString = string;
 
 
 
+export interface AddReplyData {
+  ticketReply_insert: TicketReply_Key;
+}
+
+export interface AddReplyVariables {
+  ticketId: UUIDString;
+  body: string;
+  sentBy: string;
+  gmailMessageId: string;
+}
+
 export interface ArchiveTicketData {
   ticket_update?: Ticket_Key | null;
 }
@@ -25,17 +36,6 @@ export interface ClaimTicketData {
 
 export interface ClaimTicketVariables {
   id: UUIDString;
-}
-
-export interface CreateDraftData {
-  ticketDraft_insert: TicketDraft_Key;
-}
-
-export interface CreateDraftVariables {
-  ticketId: UUIDString;
-  draftBody: string;
-  sourceNotionPages?: string | null;
-  modelUsed: string;
 }
 
 export interface CreateReplyAndResolveData {
@@ -70,14 +70,15 @@ export interface CreateTicketVariables {
   classificationConfidence?: number | null;
 }
 
-export interface GetTicketByMessageIdData {
+export interface GetTicketByThreadIdData {
   tickets: ({
     id: UUIDString;
+    bodyHtml?: string | null;
   } & Ticket_Key)[];
 }
 
-export interface GetTicketByMessageIdVariables {
-  gmailMessageId: string;
+export interface GetTicketByThreadIdVariables {
+  gmailThreadId: string;
 }
 
 export interface GetTicketData {
@@ -96,13 +97,6 @@ export interface GetTicketData {
     classificationConfidence?: number | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
-    drafts: ({
-      id: UUIDString;
-      draftBody: string;
-      sourceNotionPages?: string | null;
-      modelUsed: string;
-      generatedAt: TimestampString;
-    } & TicketDraft_Key)[];
     replies: ({
       id: UUIDString;
       body: string;
@@ -119,12 +113,7 @@ export interface GetTicketVariables {
   id: UUIDString;
 }
 
-export interface KbChunk_Key {
-  id: UUIDString;
-  __typename?: 'KbChunk_Key';
-}
-
-export interface ListTicketsByQueueData {
+export interface ListTicketsData {
   tickets: ({
     id: UUIDString;
     gmailThreadId: string;
@@ -133,8 +122,10 @@ export interface ListTicketsByQueueData {
     senderName?: string | null;
     subject: string;
     bodyText: string;
+    bodyHtml?: string | null;
     receivedAt: TimestampString;
     status: string;
+    isRead: boolean;
     classification?: string | null;
     classificationConfidence?: number | null;
     claimedBy?: string | null;
@@ -142,14 +133,22 @@ export interface ListTicketsByQueueData {
   } & Ticket_Key)[];
 }
 
-export interface ListTicketsByQueueVariables {
-  classification: string;
-  statuses: string[];
+export interface SetTicketReadData {
+  ticket_update?: Ticket_Key | null;
 }
 
-export interface TicketDraft_Key {
+export interface SetTicketReadVariables {
   id: UUIDString;
-  __typename?: 'TicketDraft_Key';
+  isRead: boolean;
+}
+
+export interface SetTicketStatusData {
+  ticket_update?: Ticket_Key | null;
+}
+
+export interface SetTicketStatusVariables {
+  id: UUIDString;
+  status: string;
 }
 
 export interface TicketReply_Key {
@@ -208,18 +207,6 @@ export const claimTicketRef: ClaimTicketRef;
 export function claimTicket(vars: ClaimTicketVariables): MutationPromise<ClaimTicketData, ClaimTicketVariables>;
 export function claimTicket(dc: DataConnect, vars: ClaimTicketVariables): MutationPromise<ClaimTicketData, ClaimTicketVariables>;
 
-interface CreateDraftRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
-  operationName: string;
-}
-export const createDraftRef: CreateDraftRef;
-
-export function createDraft(vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
-export function createDraft(dc: DataConnect, vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
-
 interface CreateReplyAndResolveRef {
   /* Allow users to create refs without passing in DataConnect */
   (vars: CreateReplyAndResolveVariables): MutationRef<CreateReplyAndResolveData, CreateReplyAndResolveVariables>;
@@ -231,6 +218,42 @@ export const createReplyAndResolveRef: CreateReplyAndResolveRef;
 
 export function createReplyAndResolve(vars: CreateReplyAndResolveVariables): MutationPromise<CreateReplyAndResolveData, CreateReplyAndResolveVariables>;
 export function createReplyAndResolve(dc: DataConnect, vars: CreateReplyAndResolveVariables): MutationPromise<CreateReplyAndResolveData, CreateReplyAndResolveVariables>;
+
+interface SetTicketReadRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SetTicketReadVariables): MutationRef<SetTicketReadData, SetTicketReadVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SetTicketReadVariables): MutationRef<SetTicketReadData, SetTicketReadVariables>;
+  operationName: string;
+}
+export const setTicketReadRef: SetTicketReadRef;
+
+export function setTicketRead(vars: SetTicketReadVariables): MutationPromise<SetTicketReadData, SetTicketReadVariables>;
+export function setTicketRead(dc: DataConnect, vars: SetTicketReadVariables): MutationPromise<SetTicketReadData, SetTicketReadVariables>;
+
+interface SetTicketStatusRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SetTicketStatusVariables): MutationRef<SetTicketStatusData, SetTicketStatusVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SetTicketStatusVariables): MutationRef<SetTicketStatusData, SetTicketStatusVariables>;
+  operationName: string;
+}
+export const setTicketStatusRef: SetTicketStatusRef;
+
+export function setTicketStatus(vars: SetTicketStatusVariables): MutationPromise<SetTicketStatusData, SetTicketStatusVariables>;
+export function setTicketStatus(dc: DataConnect, vars: SetTicketStatusVariables): MutationPromise<SetTicketStatusData, SetTicketStatusVariables>;
+
+interface AddReplyRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AddReplyVariables): MutationRef<AddReplyData, AddReplyVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AddReplyVariables): MutationRef<AddReplyData, AddReplyVariables>;
+  operationName: string;
+}
+export const addReplyRef: AddReplyRef;
+
+export function addReply(vars: AddReplyVariables): MutationPromise<AddReplyData, AddReplyVariables>;
+export function addReply(dc: DataConnect, vars: AddReplyVariables): MutationPromise<AddReplyData, AddReplyVariables>;
 
 interface ArchiveTicketRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -244,17 +267,17 @@ export const archiveTicketRef: ArchiveTicketRef;
 export function archiveTicket(vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
 export function archiveTicket(dc: DataConnect, vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
 
-interface ListTicketsByQueueRef {
+interface ListTicketsRef {
   /* Allow users to create refs without passing in DataConnect */
-  (vars: ListTicketsByQueueVariables): QueryRef<ListTicketsByQueueData, ListTicketsByQueueVariables>;
+  (): QueryRef<ListTicketsData, undefined>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: ListTicketsByQueueVariables): QueryRef<ListTicketsByQueueData, ListTicketsByQueueVariables>;
+  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
   operationName: string;
 }
-export const listTicketsByQueueRef: ListTicketsByQueueRef;
+export const listTicketsRef: ListTicketsRef;
 
-export function listTicketsByQueue(vars: ListTicketsByQueueVariables, options?: ExecuteQueryOptions): QueryPromise<ListTicketsByQueueData, ListTicketsByQueueVariables>;
-export function listTicketsByQueue(dc: DataConnect, vars: ListTicketsByQueueVariables, options?: ExecuteQueryOptions): QueryPromise<ListTicketsByQueueData, ListTicketsByQueueVariables>;
+export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
 
 interface GetTicketRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -268,15 +291,15 @@ export const getTicketRef: GetTicketRef;
 export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
 export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
 
-interface GetTicketByMessageIdRef {
+interface GetTicketByThreadIdRef {
   /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketByMessageIdVariables): QueryRef<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
+  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketByMessageIdVariables): QueryRef<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
+  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
   operationName: string;
 }
-export const getTicketByMessageIdRef: GetTicketByMessageIdRef;
+export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
 
-export function getTicketByMessageId(vars: GetTicketByMessageIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
-export function getTicketByMessageId(dc: DataConnect, vars: GetTicketByMessageIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByMessageIdData, GetTicketByMessageIdVariables>;
+export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
 

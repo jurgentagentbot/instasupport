@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Icon from './Icon';
 import Avatar from './Avatar';
 import { CH, Conversation } from '@/lib/mockData';
-import { CURRENT_AGENT } from '@/lib/currentAgent';
 
 export type ComposerMode = 'reply' | 'note';
 
@@ -40,26 +39,69 @@ export default function Thread({
   idx,
   composer,
   claiming,
+  meName,
   onComposer,
   onClaim,
+  onResolve,
+  onReopen,
+  onToggleRead,
+  onSend,
 }: {
   conv: Conversation;
   idx: number;
   composer: ComposerMode;
   claiming: boolean;
+  meName: string;
   onComposer: (m: ComposerMode) => void;
   onClaim: (ticketId: string) => void;
+  onResolve: (ticketId: string) => void;
+  onReopen: (ticketId: string) => void;
+  onToggleRead: (ticketId: string, isRead: boolean) => void;
+  onSend: (ticketId: string, body: string) => Promise<void> | void;
 }) {
   const msgsRef = useRef<HTMLDivElement>(null);
   const ch = CH[conv.channel];
   const firstName = conv.name.split(' ')[0];
-  const claimedLabel = conv.claimedBy === CURRENT_AGENT.uid ? 'you' : conv.claimedBy;
+  // "you" when the signed-in agent holds the claim, otherwise who does (email).
+  const claimedLabel = conv.assignedToMe ? 'you' : conv.claimedBy;
+
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   // Auto-scroll to the latest message whenever the open conversation changes.
   useEffect(() => {
     const el = msgsRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [conv.id]);
+
+  // A fresh conversation starts with an empty composer.
+  useEffect(() => {
+    setDraft('');
+    setSendError(null);
+  }, [conv.id]);
+
+  // Send the reply into the customer's email thread (reply mode only).
+  async function handleSend() {
+    const text = draft.trim();
+    if (!text || sending || composer !== 'reply') return;
+    setSending(true);
+    setSendError(null);
+    try {
+      await onSend(conv.id, text);
+      setDraft('');
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : 'Failed to send');
+    } finally {
+      setSending(false);
+    }
+  }
+  function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }
 
   return (
     <section className="pane thread">
@@ -81,15 +123,28 @@ export default function Thread({
             <span className="openpill">Claimed by {claimedLabel}</span>
           )}
           {conv.ticketStatus === 'resolved' && <span className="openpill">Resolved</span>}
+          <button
+            className="toolbtn"
+            title="Mark unread"
+            onClick={() => onToggleRead(conv.id, false)}
+          >
+            <Icon name="mail" />
+          </button>
           <button className="toolbtn" title="Snooze">
             <Icon name="schedule" />
           </button>
           <button className="toolbtn" title="More">
             <Icon name="more_horiz" />
           </button>
-          <button className="resolve">
-            <Icon name="check_circle" /> Resolve
-          </button>
+          {conv.ticketStatus === 'resolved' ? (
+            <button className="resolve" onClick={() => onReopen(conv.id)}>
+              <Icon name="inbox" /> Re-open
+            </button>
+          ) : (
+            <button className="resolve" onClick={() => onResolve(conv.id)}>
+              <Icon name="check_circle" /> Resolve
+            </button>
+          )}
         </div>
       </div>
 
@@ -126,7 +181,7 @@ export default function Thread({
           return (
             <div className={`row ${m.type} ${m.html ? 'has-html' : ''}`} key={i}>
               {isOut ? (
-                <Avatar name="Nina Dewael" idx={99} size={30} />
+                <Avatar name={meName} idx={99} size={30} />
               ) : (
                 <Avatar name={conv.name} idx={idx} size={30} />
               )}
@@ -158,6 +213,10 @@ export default function Thread({
         </div>
         <div className={`composer__box ${composer === 'note' ? 'note' : ''}`}>
           <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKey}
+            disabled={sending}
             placeholder={
               composer === 'note'
                 ? 'Add a private note. Only your team can see this.'
@@ -180,10 +239,19 @@ export default function Thread({
             <button className="cbtn" title="Canned response">
               <Icon name="bolt" />
             </button>
-            <button className={`send ${composer === 'note' ? 'note' : ''}`}>
-              <Icon name="send" /> Send
+            <button
+              className={`send ${composer === 'note' ? 'note' : ''}`}
+              onClick={handleSend}
+              disabled={sending || composer !== 'reply' || !draft.trim()}
+            >
+              <Icon name="send" /> {sending ? 'Sending…' : 'Send'}
             </button>
           </div>
+          {sendError && (
+            <div style={{ color: '#DE350B', fontSize: 12, padding: '6px 8px 0' }}>
+              {sendError}
+            </div>
+          )}
         </div>
       </div>
     </section>

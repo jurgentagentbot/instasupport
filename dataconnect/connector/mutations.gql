@@ -1,6 +1,6 @@
 # Mutations for the Instaclause Support Hub
 
-# 1. Create a ticket (idempotency handled by pre-checking gmailMessageId in API route)
+# 1. Create a ticket (idempotency handled by pre-checking gmailThreadId in API route)
 mutation CreateTicket(
   $gmailThreadId: String!
   $gmailMessageId: String!
@@ -62,24 +62,7 @@ mutation ClaimTicket($id: UUID!) @auth(level: USER) {
   )
 }
 
-# 4. Create an AI draft reply for a ticket
-mutation CreateDraft(
-  $ticketId: UUID!
-  $draftBody: String!
-  $sourceNotionPages: String
-  $modelUsed: String!
-) @auth(level: NO_ACCESS) {
-  ticketDraft_insert(
-    data: {
-      ticketId: $ticketId
-      draftBody: $draftBody
-      sourceNotionPages: $sourceNotionPages
-      modelUsed: $modelUsed
-    }
-  )
-}
-
-# 5. Insert a reply and mark the ticket as resolved in a single transaction
+# 4. Insert a reply and mark the ticket as resolved in a single transaction
 mutation CreateReplyAndResolve(
   $ticketId: UUID!
   $body: String!
@@ -106,7 +89,46 @@ mutation CreateReplyAndResolve(
   )
 }
 
-# 6. Archive a ticket (e.g., spam)
+# 5. Mark a ticket read or unread
+mutation SetTicketRead($id: UUID!, $isRead: Boolean!) @auth(level: NO_ACCESS) {
+  ticket_update(
+    id: $id
+    data: {
+      isRead: $isRead
+    }
+  )
+}
+
+# 6. Set a ticket status
+mutation SetTicketStatus($id: UUID!, $status: String!) @auth(level: NO_ACCESS) {
+  ticket_update(
+    id: $id
+    data: {
+      status: $status
+    }
+  )
+}
+
+# 7. Record a sent reply on a ticket
+mutation AddReply(
+  $ticketId: UUID!
+  $body: String!
+  $sentBy: String!
+  $gmailMessageId: String!
+) @auth(level: NO_ACCESS) {
+  ticketReply_insert(
+    data: {
+      ticketId: $ticketId
+      body: $body
+      sentBy: $sentBy
+      gmailMessageId: $gmailMessageId
+      draftUsed: false
+      draftEdited: false
+    }
+  )
+}
+
+# 8. Archive a ticket (e.g., spam)
 mutation ArchiveTicket($id: UUID!) @auth(level: NO_ACCESS) {
   ticket_update(
     id: $id
@@ -115,24 +137,3 @@ mutation ArchiveTicket($id: UUID!) @auth(level: NO_ACCESS) {
     }
   )
 }
-
-# 7. Sync Notion KB chunks - atomic deletion and replacement (KB / RAG feature).
-# PARKED — commented out so the SDK can generate. The generated client SDK does not
-# support bulk `_Data` input types (here `KbChunk_Data`) as operation inputs, and these
-# rows also carry a `Vector` embedding (unsupported as SDK input). Like SearchKbChunks,
-# this is server-only (@auth NO_ACCESS) and part of the n8n/RAG flow that's out of scope
-# for the base app. Revisit when building KB sync (Admin SDK / server-side path).
-#
-# mutation SyncKbChunks(
-#   $notionPageId: String!
-#   $chunks: [KbChunk_Data!]! @allow(fields: "notionPageId notionPageTitle notionPageUrl content embedding syncedAt")
-# ) @auth(level: NO_ACCESS) @transaction {
-#   kbChunk_deleteMany(
-#     where: {
-#       notionPageId: { eq: $notionPageId }
-#     }
-#   )
-#   kbChunk_insertMany(
-#     data: $chunks
-#   )
-# }

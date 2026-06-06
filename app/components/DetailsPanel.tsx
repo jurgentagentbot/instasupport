@@ -81,7 +81,10 @@ export default function DetailsPanel({
 
           <Section title="Conversation actions" defaultOpen>
             <div className="actionrow">
-              <Icon name="person_outline" /> Assignee <span className="val">Nina Dewael</span>
+              <Icon name="person_outline" /> Assignee{' '}
+              <span className="val">
+                {conv.assignedToMe ? 'You' : conv.claimedBy ?? 'Unassigned'}
+              </span>
             </div>
             <div className="actionrow">
               <Icon name="groups" /> Team <span className="val">{team}</span>

@@ -5,13 +5,17 @@
 // click Allow, and it saves a long-lived "pass" (refresh token) to
 // .secrets/token.json. The app then reads mail on its own — no more logins.
 //
-// Read-only scope: this can read development@'s mail and nothing else.
+// Scopes: read the mailbox (to ingest mail) AND send (to reply in-thread).
+// Adding the send scope means a fresh Google consent screen on the next run.
 
 import { google } from 'googleapis';
 import http from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const SCOPES = ['https://www.googleapis.com/auth/gmail.readonly'];
+const SCOPES = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.send',
+];
 const PORT = 5555;
 const REDIRECT = `http://127.0.0.1:${PORT}/oauth2callback`;
 const CLIENT_PATH = new URL('../.secrets/oauth-client.json', import.meta.url);

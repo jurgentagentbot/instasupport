@@ -12,7 +12,7 @@ For each operation, there is a wrapper hook that can be used to call the operati
 
 Here are all of the hooks that get generated:
 ```ts
-import { useCreateTicket, useUpdateClassification, useClaimTicket, useCreateDraft, useCreateReplyAndResolve, useArchiveTicket, useListTicketsByQueue, useGetTicket, useGetTicketByMessageId } from '@dataconnect/generated/react';
+import { useCreateTicket, useUpdateClassification, useClaimTicket, useCreateReplyAndResolve, useSetTicketRead, useSetTicketStatus, useAddReply, useArchiveTicket, useListTickets, useGetTicket } from '@dataconnect/generated/react';
 // The types of these hooks are available in react/index.d.ts
 
 const { data, isPending, isSuccess, isError, error } = useCreateTicket(createTicketVars);
@@ -21,17 +21,19 @@ const { data, isPending, isSuccess, isError, error } = useUpdateClassification(u
 
 const { data, isPending, isSuccess, isError, error } = useClaimTicket(claimTicketVars);
 
-const { data, isPending, isSuccess, isError, error } = useCreateDraft(createDraftVars);
-
 const { data, isPending, isSuccess, isError, error } = useCreateReplyAndResolve(createReplyAndResolveVars);
+
+const { data, isPending, isSuccess, isError, error } = useSetTicketRead(setTicketReadVars);
+
+const { data, isPending, isSuccess, isError, error } = useSetTicketStatus(setTicketStatusVars);
+
+const { data, isPending, isSuccess, isError, error } = useAddReply(addReplyVars);
 
 const { data, isPending, isSuccess, isError, error } = useArchiveTicket(archiveTicketVars);
 
-const { data, isPending, isSuccess, isError, error } = useListTicketsByQueue(listTicketsByQueueVars);
+const { data, isPending, isSuccess, isError, error } = useListTickets();
 
 const { data, isPending, isSuccess, isError, error } = useGetTicket(getTicketVars);
-
-const { data, isPending, isSuccess, isError, error } = useGetTicketByMessageId(getTicketByMessageIdVars);
 
 ```
 
@@ -70,7 +72,7 @@ If a user is not using a supported framework, they can use the generated SDK dir
 Here's an example of how to use it with the first 5 operations:
 
 ```js
-import { createTicket, updateClassification, claimTicket, createDraft, createReplyAndResolve, archiveTicket, listTicketsByQueue, getTicket, getTicketByMessageId } from '@dataconnect/generated';
+import { createTicket, updateClassification, claimTicket, createReplyAndResolve, setTicketRead, setTicketStatus, addReply, archiveTicket, listTickets, getTicket } from '@dataconnect/generated';
 
 
 // Operation CreateTicket:  For variables, look at type CreateTicketVars in ../index.d.ts
@@ -82,23 +84,26 @@ const { data } = await UpdateClassification(dataConnect, updateClassificationVar
 // Operation ClaimTicket:  For variables, look at type ClaimTicketVars in ../index.d.ts
 const { data } = await ClaimTicket(dataConnect, claimTicketVars);
 
-// Operation CreateDraft:  For variables, look at type CreateDraftVars in ../index.d.ts
-const { data } = await CreateDraft(dataConnect, createDraftVars);
-
 // Operation CreateReplyAndResolve:  For variables, look at type CreateReplyAndResolveVars in ../index.d.ts
 const { data } = await CreateReplyAndResolve(dataConnect, createReplyAndResolveVars);
+
+// Operation SetTicketRead:  For variables, look at type SetTicketReadVars in ../index.d.ts
+const { data } = await SetTicketRead(dataConnect, setTicketReadVars);
+
+// Operation SetTicketStatus:  For variables, look at type SetTicketStatusVars in ../index.d.ts
+const { data } = await SetTicketStatus(dataConnect, setTicketStatusVars);
+
+// Operation AddReply:  For variables, look at type AddReplyVars in ../index.d.ts
+const { data } = await AddReply(dataConnect, addReplyVars);
 
 // Operation ArchiveTicket:  For variables, look at type ArchiveTicketVars in ../index.d.ts
 const { data } = await ArchiveTicket(dataConnect, archiveTicketVars);
 
-// Operation ListTicketsByQueue:  For variables, look at type ListTicketsByQueueVars in ../index.d.ts
-const { data } = await ListTicketsByQueue(dataConnect, listTicketsByQueueVars);
+// Operation ListTickets: 
+const { data } = await ListTickets(dataConnect);
 
 // Operation GetTicket:  For variables, look at type GetTicketVars in ../index.d.ts
 const { data } = await GetTicket(dataConnect, getTicketVars);
-
-// Operation GetTicketByMessageId:  For variables, look at type GetTicketByMessageIdVars in ../index.d.ts
-const { data } = await GetTicketByMessageId(dataConnect, getTicketByMessageIdVars);
 
 
 ```

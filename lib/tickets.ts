@@ -5,7 +5,6 @@
 // just call these functions. Server-only (pulls in the admin DB client).
 
 import { adminGraphql } from './dataconnect-admin';
-import { CURRENT_AGENT } from './currentAgent';
 import type { Conversation } from './mockData';
 
 export interface TicketRow {
@@ -16,8 +15,10 @@ export interface TicketRow {
   senderName: string | null;
   subject: string;
   bodyText: string;
+  bodyHtml: string | null;
   receivedAt: string;
   status: string;
+  isRead: boolean;
   classification: string | null;
   classificationConfidence: number | null;
   claimedBy: string | null;
@@ -41,14 +42,20 @@ export interface NewTicket {
 const LIST_TICKETS = `
   query ListTickets {
     tickets(orderBy: [{ receivedAt: DESC }]) {
-      id gmailThreadId gmailMessageId senderEmail senderName subject bodyText
-      receivedAt status classification classificationConfidence claimedBy
+      id gmailThreadId gmailMessageId senderEmail senderName subject bodyText bodyHtml
+      receivedAt status isRead classification classificationConfidence claimedBy
     }
   }`;
 
-const FIND_BY_MESSAGE_ID = `
-  query FindByMessageId($mid: String!) {
-    tickets(where: { gmailMessageId: { eq: $mid } }) { id }
+const FIND_BY_THREAD_ID = `
+  query FindByThreadId($threadId: String!) {
+    tickets(where: { gmailThreadId: { eq: $threadId } }) { id bodyHtml }
+  }`;
+
+// Fill in the rich HTML for a ticket that was ingested before we stored it.
+const BACKFILL_HTML = `
+  mutation BackfillHtml($id: UUID!, $bodyHtml: String!) {
+    ticket_update(id: $id, data: { bodyHtml: $bodyHtml })
   }`;
 
 const INSERT_TICKET = `
@@ -82,6 +89,36 @@ const CLAIM_TICKET = `
     )
   }`;
 
+// Single-field updates: mark read/unread, and resolve/re-open.
+const SET_READ = `
+  mutation SetRead($id: UUID!, $isRead: Boolean!) {
+    ticket_update(id: $id, data: { isRead: $isRead })
+  }`;
+
+const SET_STATUS = `
+  mutation SetStatus($id: UUID!, $status: String!) {
+    ticket_update(id: $id, data: { status: $status })
+  }`;
+
+const GET_TICKET_BY_ID = `
+  query GetTicketById($id: UUID!) {
+    ticket(id: $id) { id gmailThreadId senderEmail subject }
+  }`;
+
+// Record a sent reply on the ticket. draftUsed/draftEdited are false for a
+// hand-written reply (the AI-draft feedback signals arrive in Phase 4).
+const ADD_REPLY = `
+  mutation AddReply($ticketId: UUID!, $body: String!, $sentBy: String!, $gmailMessageId: String!) {
+    ticketReply_insert(data: {
+      ticketId: $ticketId
+      body: $body
+      sentBy: $sentBy
+      gmailMessageId: $gmailMessageId
+      draftUsed: false
+      draftEdited: false
+    })
+  }`;
+
 // ── Operations ─────────────────────────────────────────────────────────────
 
 export async function listTickets(): Promise<TicketRow[]> {
@@ -89,16 +126,22 @@ export async function listTickets(): Promise<TicketRow[]> {
   return tickets;
 }
 
-// Idempotent on gmailMessageId: re-ingesting the same email returns the existing
+// Idempotent on gmailThreadId: re-ingesting the same thread returns the existing
 // ticket rather than creating a duplicate.
 export async function createTicketFromEmail(
   t: NewTicket,
 ): Promise<{ ticketId: string; created: boolean }> {
-  const existing = await adminGraphql<{ tickets: { id: string }[] }>(FIND_BY_MESSAGE_ID, {
-    mid: t.gmailMessageId,
-  });
+  const existing = await adminGraphql<{ tickets: { id: string; bodyHtml: string | null }[] }>(
+    FIND_BY_THREAD_ID,
+    { threadId: t.gmailThreadId },
+  );
   if (existing.tickets.length) {
-    return { ticketId: existing.tickets[0].id, created: false };
+    const row = existing.tickets[0];
+    // Backfill rich HTML for tickets ingested before we stored it.
+    if (!row.bodyHtml && t.bodyHtml) {
+      await adminGraphql(BACKFILL_HTML, { id: row.id, bodyHtml: t.bodyHtml });
+    }
+    return { ticketId: row.id, created: false };
   }
   const inserted = await adminGraphql<{ ticket_insert: { id: string } }>(INSERT_TICKET, {
     gmailThreadId: t.gmailThreadId,
@@ -123,6 +166,39 @@ export async function claimTicket(ticketId: string, uid: string): Promise<boolea
     uid,
   });
   return res.ticket_updateMany > 0;
+}
+
+// Mark a ticket read (on open) or back to unread (manual toggle).
+export async function setTicketRead(id: string, isRead: boolean): Promise<void> {
+  await adminGraphql(SET_READ, { id, isRead });
+}
+
+// Resolve or re-open a ticket.
+export async function setTicketStatus(id: string, status: string): Promise<void> {
+  await adminGraphql(SET_STATUS, { id, status });
+}
+
+export interface TicketBasics {
+  id: string;
+  gmailThreadId: string;
+  senderEmail: string;
+  subject: string;
+}
+
+// The few fields the reply path needs (which thread to reply into, who to).
+export async function getTicketById(id: string): Promise<TicketBasics | null> {
+  const { ticket } = await adminGraphql<{ ticket: TicketBasics | null }>(GET_TICKET_BY_ID, { id });
+  return ticket;
+}
+
+// Record a reply we sent back to the customer on the ticket.
+export async function addReply(
+  ticketId: string,
+  body: string,
+  sentBy: string,
+  gmailMessageId: string,
+): Promise<void> {
+  await adminGraphql(ADD_REPLY, { ticketId, body, sentBy, gmailMessageId });
 }
 
 // ── Mapping to the display shape ────────────────────────────────────────────
@@ -151,10 +227,11 @@ function clockTime(date: Date): string {
 
 // Turn a database ticket into the Conversation shape the inbox UI already
 // renders. Only real fields are filled; unknowns (phone, company, priority) are
-// left blank rather than invented.
-export function ticketToConversation(t: TicketRow): Conversation {
+// left blank rather than invented. `currentUserEmail` is the signed-in agent, so
+// the UI can mark the tickets they personally claimed.
+export function ticketToConversation(t: TicketRow, currentUserEmail: string): Conversation {
   const received = new Date(t.receivedAt);
-  const claimedByMe = t.claimedBy === CURRENT_AGENT.uid;
+  const claimedByMe = t.claimedBy === currentUserEmail;
   return {
     id: t.id,
     name: t.senderName || t.senderEmail,
@@ -169,9 +246,11 @@ export function ticketToConversation(t: TicketRow): Conversation {
     priority: 'Normal',
     status: t.status === 'resolved' ? 'Resolved' : 'Open',
     ticketStatus: t.status,
+    gmailThreadId: t.gmailThreadId,
     claimedBy: t.claimedBy,
+    unread: t.isRead ? undefined : 1,
     preview: t.bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
     contact: { role: '', email: t.senderEmail, phone: '', company: '', location: '' },
-    msgs: [{ type: 'in', t: t.bodyText, at: clockTime(received) }],
+    msgs: [{ type: 'in', t: t.bodyText, at: clockTime(received), html: t.bodyHtml ?? undefined }],
   };
 }

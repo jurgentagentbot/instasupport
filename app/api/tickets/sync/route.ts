@@ -9,11 +9,14 @@
 import { NextResponse } from 'next/server';
 import { fetchInboxTickets } from '@/lib/gmail';
 import { createTicketFromEmail } from '@/lib/tickets';
+import { getSessionUser } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST() {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   try {
     const emails = await fetchInboxTickets();
     let created = 0;

@@ -4,14 +4,19 @@
 
 import { NextResponse } from 'next/server';
 import { listTickets, ticketToConversation } from '@/lib/tickets';
+import { getSessionUser } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   try {
     const tickets = await listTickets();
-    return NextResponse.json({ conversations: tickets.map(ticketToConversation) });
+    return NextResponse.json({
+      conversations: tickets.map((t) => ticketToConversation(t, user.email)),
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     console.error('[api/tickets] failed:', message);
