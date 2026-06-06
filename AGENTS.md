@@ -133,8 +133,9 @@ component styles in `app/globals.css`. Match those values.
 **Never push directly to `main`.** Always:
 1. Create a new branch for the change.
 2. Commit the work to that branch.
-3. Open a Pull Request (PR) on GitHub for review.
-4. Only merge to `main` after the PR is approved.
+3. Do a code review of the diff before opening a PR — check for mistakes, unintended changes, and anything that looks wrong.
+4. Open a Pull Request (PR) on GitHub for review.
+5. Only merge to `main` after the PR is approved.
 
 ## Notes
 
