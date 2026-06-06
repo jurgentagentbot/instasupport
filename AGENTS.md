@@ -128,6 +128,14 @@ Database & generated client:
 Source of truth is the design tokens in `app/colors_and_type.css` plus the ported
 component styles in `app/globals.css`. Match those values.
 
+## Git workflow
+
+**Never push directly to `main`.** Always:
+1. Create a new branch for the change.
+2. Commit the work to that branch.
+3. Open a Pull Request (PR) on GitHub for review.
+4. Only merge to `main` after the PR is approved.
+
 ## Notes
 
 - Use ASCII diagrams and text wireframes as much as possible when explaining
