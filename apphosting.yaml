@@ -19,7 +19,7 @@ env:
 
   # Firebase client-side config (safe to commit — these are public-facing keys)
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: "AIzaSyAja2bYPGFlpb40WuazbTu9C0hIKttmcwY"
+    value: "AIzaSyAja2bYPGflpb40WuazbTu9C0hIKttmcwY"
     availability:
       - BUILD
       - RUNTIME
