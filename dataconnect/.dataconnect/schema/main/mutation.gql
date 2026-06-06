@@ -1,0 +1,450 @@
+extend type Mutation {
+  """
+  ✨ Insert a single `KbChunk` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  kbChunk_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: KbChunk_Data!
+  ): KbChunk_KeyOutput! @fdc_generated(from: "KbChunk", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `Ticket` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticket_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: Ticket_Data!
+  ): Ticket_KeyOutput! @fdc_generated(from: "Ticket", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `TicketDraft` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticketDraft_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: TicketDraft_Data!
+  ): TicketDraft_KeyOutput! @fdc_generated(from: "TicketDraft", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `TicketReply` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticketReply_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: TicketReply_Data!
+  ): TicketReply_KeyOutput! @fdc_generated(from: "TicketReply", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert `KbChunk` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  kbChunk_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [KbChunk_Data!]!
+  ): [KbChunk_KeyOutput!]! @fdc_generated(from: "KbChunk", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `Ticket` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticket_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [Ticket_Data!]!
+  ): [Ticket_KeyOutput!]! @fdc_generated(from: "Ticket", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `TicketDraft` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticketDraft_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [TicketDraft_Data!]!
+  ): [TicketDraft_KeyOutput!]! @fdc_generated(from: "TicketDraft", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `TicketReply` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  ticketReply_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [TicketReply_Data!]!
+  ): [TicketReply_KeyOutput!]! @fdc_generated(from: "TicketReply", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert or update a single `KbChunk` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `KbChunk`.
+  """
+  kbChunk_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: KbChunk_Data!
+  ): KbChunk_KeyOutput! @fdc_generated(from: "KbChunk", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `Ticket` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Ticket`.
+  """
+  ticket_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: Ticket_Data!
+  ): Ticket_KeyOutput! @fdc_generated(from: "Ticket", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `TicketDraft` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `TicketDraft`.
+  """
+  ticketDraft_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: TicketDraft_Data!
+  ): TicketDraft_KeyOutput! @fdc_generated(from: "TicketDraft", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `TicketReply` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `TicketReply`.
+  """
+  ticketReply_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: TicketReply_Data!
+  ): TicketReply_KeyOutput! @fdc_generated(from: "TicketReply", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update `KbChunk` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `KbChunk`.
+  """
+  kbChunk_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [KbChunk_Data!]!
+  ): [KbChunk_KeyOutput!]! @fdc_generated(from: "KbChunk", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `Ticket` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Ticket`.
+  """
+  ticket_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [Ticket_Data!]!
+  ): [Ticket_KeyOutput!]! @fdc_generated(from: "Ticket", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `TicketDraft` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `TicketDraft`.
+  """
+  ticketDraft_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [TicketDraft_Data!]!
+  ): [TicketDraft_KeyOutput!]! @fdc_generated(from: "TicketDraft", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `TicketReply` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `TicketReply`.
+  """
+  ticketReply_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [TicketReply_Data!]!
+  ): [TicketReply_KeyOutput!]! @fdc_generated(from: "TicketReply", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Update a single `KbChunk` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `KbChunk` or `null` if not found.
+  """
+  kbChunk_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: KbChunk_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: KbChunk_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: KbChunk_Data!
+  ): KbChunk_KeyOutput @fdc_generated(from: "KbChunk", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `Ticket` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `Ticket` or `null` if not found.
+  """
+  ticket_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Ticket_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Ticket_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: Ticket_Data!
+  ): Ticket_KeyOutput @fdc_generated(from: "Ticket", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `TicketDraft` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `TicketDraft` or `null` if not found.
+  """
+  ticketDraft_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: TicketDraft_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: TicketDraft_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: TicketDraft_Data!
+  ): TicketDraft_KeyOutput @fdc_generated(from: "TicketDraft", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `TicketReply` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `TicketReply` or `null` if not found.
+  """
+  ticketReply_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: TicketReply_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: TicketReply_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: TicketReply_Data!
+  ): TicketReply_KeyOutput @fdc_generated(from: "TicketReply", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update `KbChunk` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  kbChunk_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: KbChunk_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: KbChunk_Data!
+  ): Int! @fdc_generated(from: "KbChunk", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `Ticket` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  ticket_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: Ticket_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: Ticket_Data!
+  ): Int! @fdc_generated(from: "Ticket", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `TicketDraft` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  ticketDraft_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: TicketDraft_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: TicketDraft_Data!
+  ): Int! @fdc_generated(from: "TicketDraft", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `TicketReply` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  ticketReply_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: TicketReply_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: TicketReply_Data!
+  ): Int! @fdc_generated(from: "TicketReply", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Delete a single `KbChunk` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  kbChunk_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: KbChunk_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: KbChunk_FirstRow
+  ): KbChunk_KeyOutput @fdc_generated(from: "KbChunk", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `Ticket` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  ticket_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Ticket_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Ticket_FirstRow
+  ): Ticket_KeyOutput @fdc_generated(from: "Ticket", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `TicketDraft` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  ticketDraft_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: TicketDraft_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: TicketDraft_FirstRow
+  ): TicketDraft_KeyOutput @fdc_generated(from: "TicketDraft", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `TicketReply` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  ticketReply_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: TicketReply_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: TicketReply_FirstRow
+  ): TicketReply_KeyOutput @fdc_generated(from: "TicketReply", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete `KbChunk` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  kbChunk_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: KbChunk_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `Ticket` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  ticket_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: Ticket_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `TicketDraft` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  ticketDraft_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: TicketDraft_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `TicketReply` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  ticketReply_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: TicketReply_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply", purpose: DELETE_MULTIPLE)
+}

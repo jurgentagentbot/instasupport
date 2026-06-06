@@ -1,0 +1,317 @@
+// Server-side reader for the connected development@instaclause.com mailbox.
+//
+// Uses the read-only OAuth "pass" saved by `npm run authorize`
+// (.secrets/token.json) to pull recent inbox threads from Gmail and map each
+// one into the same `Conversation` shape the UI already renders. This module
+// touches the filesystem + secrets, so it must only ever run on the server
+// (it is imported by app/api/conversations/route.ts, never by a component).
+
+import { google, gmail_v1 } from 'googleapis';
+import sanitizeHtml from 'sanitize-html';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Conversation, Message } from './mockData';
+
+const SECRETS_DIR = path.join(process.cwd(), '.secrets');
+
+function gmailClient(): gmail_v1.Gmail {
+  const client = JSON.parse(readFileSync(path.join(SECRETS_DIR, 'oauth-client.json'), 'utf8'));
+  const token = JSON.parse(readFileSync(path.join(SECRETS_DIR, 'token.json'), 'utf8'));
+  const cfg = client.installed ?? client.web;
+  const auth = new google.auth.OAuth2(cfg.client_id, cfg.client_secret);
+  // The token includes a long-lived refresh_token; the library swaps it for a
+  // fresh access token automatically when the current one expires.
+  auth.setCredentials(token);
+  return google.gmail({ version: 'v1', auth });
+}
+
+function headerValue(
+  headers: gmail_v1.Schema$MessagePartHeader[] | undefined,
+  name: string,
+): string {
+  return headers?.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value ?? '';
+}
+
+function parseAddress(value: string): { name: string; email: string } {
+  const m = value.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  if (m) return { name: m[1].trim() || m[2].trim(), email: m[2].trim() };
+  const v = value.trim();
+  return { name: v, email: v };
+}
+
+function decode(data?: string | null): string {
+  return data ? Buffer.from(data, 'base64url').toString('utf8') : '';
+}
+
+function codePoint(n: number): string {
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => codePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => codePoint(parseInt(n, 10)));
+}
+
+// Drop zero-width / invisible formatting characters (the "preheader" padding
+// marketing emails stuff in) and normalise exotic unicode spaces to a space.
+// Filters by numeric code point so there are no invisible chars in the source.
+function stripInvisibles(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    const invisible =
+      c === 0x00ad || // soft hyphen
+      c === 0x034f || // combining grapheme joiner
+      (c >= 0x200b && c <= 0x200f) || // zero-width space..RTL mark
+      (c >= 0x202a && c <= 0x202e) || // bidi embedding/override
+      c === 0x2060 || // word joiner
+      c === 0xfeff; // BOM / zero-width no-break space
+    if (invisible) continue;
+    const exoticSpace =
+      (c >= 0x2000 && c <= 0x200a) || c === 0x202f || c === 0x205f || c === 0x3000;
+    out += exoticSpace ? ' ' : ch;
+  }
+  return out;
+}
+
+function stripTags(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<[^>]+>/g, ' ');
+}
+
+// Final readability pass applied to whatever body text we choose to show.
+function clean(s: string): string {
+  return stripInvisibles(decodeEntities(s))
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// Strip anything dangerous from an email's HTML (scripts, event handlers, forms,
+// iframes, etc.) while keeping the formatting, tables, links and images that
+// make it render like the real email. Defence-in-depth: the result is also shown
+// inside a sandboxed, no-scripts iframe.
+function sanitizeEmail(html: string): string {
+  return sanitizeHtml(html, {
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat([
+      'img', 'center', 'span', 'font', 'u', 's', 'strike', 'small', 'big', 'hr',
+      'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'col', 'colgroup', 'caption',
+    ]),
+    allowedAttributes: {
+      '*': ['style', 'class', 'align', 'valign', 'dir', 'title', 'width', 'height', 'bgcolor', 'color', 'border', 'cellpadding', 'cellspacing'],
+      a: ['href', 'name', 'target', 'rel'],
+      img: ['src', 'alt', 'width', 'height', 'style'],
+      font: ['color', 'face', 'size'],
+      td: ['colspan', 'rowspan', 'width', 'height', 'align', 'valign', 'bgcolor', 'style'],
+      th: ['colspan', 'rowspan', 'width', 'height', 'align', 'valign', 'bgcolor', 'style'],
+      table: ['width', 'height', 'align', 'border', 'bgcolor', 'cellpadding', 'cellspacing', 'style'],
+    },
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowedSchemesByTag: { img: ['http', 'https', 'data'] },
+    allowProtocolRelative: true,
+    transformTags: {
+      a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }),
+    },
+  });
+}
+
+// Wrap a sanitized HTML fragment in a minimal document with sensible defaults,
+// so it renders cleanly inside the iframe (readable font, images that don't
+// overflow, links that open in a new tab).
+function wrapHtmlDoc(innerHtml: string): string {
+  return [
+    '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>',
+    'html,body{margin:0;padding:0;}',
+    'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;',
+    'font-size:14px;line-height:1.5;color:#172b4d;word-wrap:break-word;overflow-wrap:anywhere;}',
+    'img{max-width:100%;height:auto;}a{color:#0052cc;}table{max-width:100%;}',
+    '</style></head><body>',
+    innerHtml,
+    '</body></html>',
+  ].join('');
+}
+
+// Find the first MIME part of a given type anywhere in the payload tree.
+function findPart(
+  payload: gmail_v1.Schema$MessagePart | undefined,
+  mime: string,
+): gmail_v1.Schema$MessagePart | undefined {
+  if (!payload) return undefined;
+  if (payload.mimeType === mime && payload.body?.data) return payload;
+  for (const part of payload.parts ?? []) {
+    const found = findPart(part, mime);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+// Number of real words, ignoring URLs — used to tell a genuine message apart
+// from a near-empty "view this in your browser" stub.
+function wordCount(s: string): number {
+  return s
+    .replace(/https?:\/\/\S+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function extractBody(payload: gmail_v1.Schema$MessagePart | undefined, snippet: string): string {
+  const plainPart = findPart(payload, 'text/plain');
+  const htmlPart = findPart(payload, 'text/html');
+  const plain = plainPart ? clean(decode(plainPart.body?.data)) : '';
+  const html = htmlPart ? clean(stripTags(decode(htmlPart.body?.data))) : '';
+
+  // Prefer the human-readable plain-text part. But many marketing emails ship a
+  // near-empty plain-text stub with the real content only in HTML, so when the
+  // plain-text looks like a stub, fall back to the stripped HTML.
+  if (wordCount(plain) >= 20) return plain;
+  if (html) return html;
+  if (plain) return plain;
+  return clean(snippet);
+}
+
+function messageDate(message: gmail_v1.Schema$Message): Date {
+  const headerDate = headerValue(message.payload?.headers, 'Date');
+  if (headerDate) return new Date(headerDate);
+  if (message.internalDate) return new Date(Number(message.internalDate));
+  return new Date();
+}
+
+function relativeTime(date: Date): string {
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return `${Math.floor(days / 7)}w`;
+}
+
+function clockTime(date: Date): string {
+  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function buildConversation(
+  gmail: gmail_v1.Gmail,
+  threadId: string,
+  myAddress: string,
+): Promise<Conversation | null> {
+  const res = await gmail.users.threads.get({ userId: 'me', id: threadId, format: 'full' });
+  const messages = res.data.messages ?? [];
+  if (!messages.length) return null;
+
+  const subject = headerValue(messages[0].payload?.headers, 'Subject') || '(no subject)';
+
+  // The "contact" is the first party in the thread who isn't us.
+  let contact = parseAddress(headerValue(messages[0].payload?.headers, 'From'));
+  for (const m of messages) {
+    const from = parseAddress(headerValue(m.payload?.headers, 'From'));
+    if (from.email.toLowerCase() !== myAddress) {
+      contact = from;
+      break;
+    }
+  }
+
+  const msgs: Message[] = messages.map((m) => {
+    const from = parseAddress(headerValue(m.payload?.headers, 'From'));
+    const date = messageDate(m);
+    const text = extractBody(m.payload, m.snippet ?? '');
+    const htmlPart = findPart(m.payload, 'text/html');
+    const rawHtml = htmlPart ? decode(htmlPart.body?.data) : '';
+    const html = rawHtml.trim() ? wrapHtmlDoc(sanitizeEmail(rawHtml)) : undefined;
+    const isOut = from.email.toLowerCase() === myAddress;
+    return isOut
+      ? { type: 'out', t: text, at: clockTime(date), read: true, html }
+      : { type: 'in', t: text, at: clockTime(date), html };
+  });
+
+  const last = messages[messages.length - 1];
+
+  return {
+    id: threadId,
+    name: contact.name || contact.email,
+    channel: 'email',
+    time: relativeTime(messageDate(last)),
+    ts: messageDate(last).getTime(),
+    tags: [],
+    assignedToMe: false,
+    assigned: false,
+    priority: 'Normal',
+    status: 'Open',
+    unread: messages.some((m) => m.labelIds?.includes('UNREAD')) ? 1 : undefined,
+    preview: clean(res.data.snippet ?? subject),
+    contact: { role: '', email: contact.email, phone: '', company: '', location: '' },
+    msgs,
+  };
+}
+
+export async function fetchConversations(maxThreads = 12): Promise<Conversation[]> {
+  const gmail = gmailClient();
+  const profile = await gmail.users.getProfile({ userId: 'me' });
+  const myAddress = (profile.data.emailAddress ?? '').toLowerCase();
+
+  const list = await gmail.users.threads.list({
+    userId: 'me',
+    maxResults: maxThreads,
+    q: 'in:inbox',
+  });
+  const threads = list.data.threads ?? [];
+
+  const built = await Promise.all(
+    threads.map((t) => buildConversation(gmail, t.id!, myAddress)),
+  );
+  return built.filter((c): c is Conversation => c !== null);
+}
+
+// The raw fields needed to store one inbox email as a support ticket. Distinct
+// from `Conversation` (which is display-shaped): this carries the stable Gmail
+// ids and the true received time the database keys on.
+export interface InboxTicket {
+  gmailThreadId: string;
+  gmailMessageId: string;
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  bodyText: string;
+  receivedAt: string; // ISO 8601
+}
+
+// Pull recent inbox threads and turn each into a ticket-ready record, using the
+// FIRST message of the thread (the customer's original request). Idempotency
+// downstream is keyed on that first message's id, so re-running is safe.
+export async function fetchInboxTickets(maxThreads = 20): Promise<InboxTicket[]> {
+  const gmail = gmailClient();
+  const list = await gmail.users.threads.list({
+    userId: 'me',
+    maxResults: maxThreads,
+    q: 'in:inbox',
+  });
+  const threads = list.data.threads ?? [];
+
+  const tickets: InboxTicket[] = [];
+  for (const t of threads) {
+    const res = await gmail.users.threads.get({ userId: 'me', id: t.id!, format: 'full' });
+    const first = (res.data.messages ?? [])[0];
+    if (!first) continue;
+    const from = parseAddress(headerValue(first.payload?.headers, 'From'));
+    tickets.push({
+      gmailThreadId: t.id!,
+      gmailMessageId: first.id!,
+      senderName: from.name,
+      senderEmail: from.email,
+      subject: headerValue(first.payload?.headers, 'Subject') || '(no subject)',
+      bodyText: extractBody(first.payload, first.snippet ?? ''),
+      receivedAt: messageDate(first).toISOString(),
+    });
+  }
+  return tickets;
+}

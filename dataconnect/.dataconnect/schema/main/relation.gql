@@ -1,0 +1,505 @@
+extend type KbChunk {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "KbChunk", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `KbChunk` table.
+  """
+  _count: Int! @fdc_generated(from: "KbChunk.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `content` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  content_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.content", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `embedding` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  embedding_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.embedding", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `notionPageId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  notionPageId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.notionPageId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `notionPageTitle` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  notionPageTitle_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.notionPageTitle", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `notionPageUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  notionPageUrl_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.notionPageUrl", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `syncedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  syncedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `syncedAt` field in the `KbChunk` table.
+  """
+  syncedAt_min: Timestamp @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `syncedAt` field in the `KbChunk` table.
+  """
+  syncedAt_max: Timestamp @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "KbChunk.id", purpose: ENTITY_ID)
+}
+extend type Ticket {
+  """
+  ✨ List `TicketDraft` objects in a one-to-many relationship (where `TicketDraft`.`ticket` is this object).
+  """
+  ticketDrafts_on_ticket(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: TicketDraft_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [TicketDraft_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: TicketDraft_Having
+  ): [TicketDraft!]! @fdc_generated(from: "TicketDraft.ticket", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  ✨ List `TicketReply` objects in a one-to-many relationship (where `TicketReply`.`ticket` is this object).
+  """
+  ticketReplies_on_ticket(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: TicketReply_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [TicketReply_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: TicketReply_Having
+  ): [TicketReply!]! @fdc_generated(from: "TicketReply.ticket", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "Ticket", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `Ticket` table.
+  """
+  _count: Int! @fdc_generated(from: "Ticket.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `bodyHtml` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bodyHtml_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.bodyHtml", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `bodyText` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bodyText_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.bodyText", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `claimedBy` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  claimedBy_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.claimedBy", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `classificationConfidence` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  classificationConfidence_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `classification` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  classification_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.classification", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `gmailMessageId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  gmailMessageId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.gmailMessageId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `gmailThreadId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  gmailThreadId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.gmailThreadId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `receivedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  receivedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.receivedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `senderEmail` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  senderEmail_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.senderEmail", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `senderName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  senderName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.senderName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `status` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  status_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.status", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `subject` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  subject_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.subject", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `classificationConfidence` field in the `Ticket` table.
+  """
+  classificationConfidence_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_SUM)
+  """
+  ✨ Average the `classificationConfidence` field in the `Ticket` table.
+  """
+  classificationConfidence_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `classificationConfidence` field in the `Ticket` table.
+  """
+  classificationConfidence_min: Float @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `createdAt` field in the `Ticket` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `receivedAt` field in the `Ticket` table.
+  """
+  receivedAt_min: Timestamp @fdc_generated(from: "Ticket.receivedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `classificationConfidence` field in the `Ticket` table.
+  """
+  classificationConfidence_max: Float @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `createdAt` field in the `Ticket` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `receivedAt` field in the `Ticket` table.
+  """
+  receivedAt_max: Timestamp @fdc_generated(from: "Ticket.receivedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "Ticket.id", purpose: ENTITY_ID)
+}
+extend type TicketDraft {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "TicketDraft", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table.
+  """
+  _count: Int! @fdc_generated(from: "TicketDraft.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `draftBody` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  draftBody_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.draftBody", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `generatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  generatedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.generatedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `modelUsed` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  modelUsed_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.modelUsed", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `sourceNotionPages` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sourceNotionPages_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.sourceNotionPages", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketDraft` table where the `ticketId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  ticketId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketDraft.ticketId", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `generatedAt` field in the `TicketDraft` table.
+  """
+  generatedAt_min: Timestamp @fdc_generated(from: "TicketDraft.generatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `generatedAt` field in the `TicketDraft` table.
+  """
+  generatedAt_max: Timestamp @fdc_generated(from: "TicketDraft.generatedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "TicketDraft.id", purpose: ENTITY_ID)
+}
+extend type TicketReply {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "TicketReply", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `TicketReply` table.
+  """
+  _count: Int! @fdc_generated(from: "TicketReply.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `body` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  body_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.body", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `draftEdited` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  draftEdited_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.draftEdited", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `draftUsed` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  draftUsed_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.draftUsed", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `gmailMessageId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  gmailMessageId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.gmailMessageId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `sentAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sentAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.sentAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `sentBy` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sentBy_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.sentBy", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `TicketReply` table where the `ticketId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  ticketId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "TicketReply.ticketId", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `sentAt` field in the `TicketReply` table.
+  """
+  sentAt_min: Timestamp @fdc_generated(from: "TicketReply.sentAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `sentAt` field in the `TicketReply` table.
+  """
+  sentAt_max: Timestamp @fdc_generated(from: "TicketReply.sentAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "TicketReply.id", purpose: ENTITY_ID)
+}

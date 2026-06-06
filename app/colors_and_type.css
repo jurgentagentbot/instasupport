@@ -1,0 +1,186 @@
+/* ==========================================================================
+   Instaclause — Design 2.0 · Colors & Type Tokens
+   Source of truth: "Instaclause Design 2.0.fig" (Design-System-Components page)
+   + brand logos. Supersedes the v1 (Roboto/green-button) tokens.
+
+   Typeface: Switzer (Indian Type Foundry) — free via Fontshare CDN.
+   The system is navy-anchored (#021C52) with a signature green (#1BCE6C),
+   on an Atlassian-style neutral ramp. Buttons are full pills.
+   ========================================================================== */
+
+@import url('https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700,401&display=swap');
+/* Material Icons retained for standard UI glyphs */
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+:root {
+  /* ===== BRAND ========================================================== */
+  /* Primary navy ramp (darker → lighter) */
+  --primary-darker:  #000D36;   /* rgb(0,13,54)   — hover/pressed navy */
+  --primary-dark:    #021C52;   /* rgb(2,28,82)   — THE brand navy (text, buttons) */
+  --primary:         #043172;   /* rgb(4,49,114)  — primary fill */
+  --primary-light:   #5996D4;   /* rgb(89,150,212)*/
+  --primary-lighter: #C8E3F7;   /* rgb(200,227,247) — on-navy text, light fills */
+
+  /* Signature green (success / high-emphasis action) */
+  --green-darker:  #056255;     /* rgb(5,98,85)    — green text on light */
+  --green-dark:    #0D9465;     /* rgb(13,148,101) */
+  --green:         #1BCE6C;     /* rgb(27,206,108) — the Instaclause green */
+  --green-light:   #90DD3E;     /* rgb(144,221,62) — lime (logo) */
+  --green-lighter: #D0FCD2;     /* rgb(208,252,210)— light success fill */
+
+  /* Sky blue (tertiary / info, from the logo C-mark) */
+  --blue:          #4EA5D2;     /* rgb(78,165,210) */
+  --blue-light:    #C8E3F7;     /* rgb(200,227,247) */
+
+  /* ===== NEUTRALS (Atlassian-style ramp) ============================== */
+  --neutral-900: #172B4D;  /* darkest text */
+  --neutral-800: #253858;
+  --neutral-700: #344563;
+  --neutral-600: #42526E;  /* strong body / subtle headings */
+  --neutral-500: #505F79;
+  --neutral-400: #5E6C84;  /* secondary text */
+  --neutral-300: #6B778C;
+  --neutral-200: #7A869A;  /* muted text, placeholder, "bold gray" bg */
+  --neutral-150: #97A0AF;
+  --neutral-100: #A5ADBA;  /* disabled text */
+  --neutral-80:  #B3BAC5;  /* disabled / subtle icon */
+  --neutral-60:  #C1C7D0;  /* control borders */
+  --neutral-40:  #DFE1E6;  /* default border / divider */
+  --neutral-30:  #EBECF0;  /* subtle border / track */
+  --neutral-20:  #F4F5F7;  /* app background / hover fill */
+  --neutral-10:  #FAFBFC;  /* lightest surface */
+  --white:       #FFFFFF;
+
+  /* ===== SEMANTIC STATUS ============================================== */
+  --success:        #1BCE6C;  --success-light: #D0FCD2;  --success-text: #056255;
+  --warning:        #FFC400;  --warning-light: #FAF7C8;  --warning-text: #514500;
+  --error:          #DE350B;  --error-light:   #FAE4CD;  --error-text:   #4C0307;
+  --information:    #4EA5D2;  --information-light: #C8E3F7; --information-text: #043172;
+
+  /* ===== SEMANTIC ALIASES (use these in components) =================== */
+  --bg-app:       var(--neutral-20);    /* #F4F5F7 page canvas */
+  --bg-surface:   var(--white);         /* cards / sheets */
+  --bg-subtle:    var(--neutral-10);    /* #FAFBFC raised-but-quiet */
+  --bg-hover:     var(--neutral-20);    /* row / item hover */
+  --bg-input:     var(--white);
+  --border-1:     var(--neutral-40);    /* #DFE1E6 default */
+  --border-2:     var(--neutral-30);    /* #EBECF0 subtle */
+  --border-focus: var(--primary);       /* focus ring */
+
+  --fg-1: var(--primary-dark);          /* #021C52 — headings, primary text */
+  --fg-2: var(--neutral-600);           /* #42526E — body */
+  --fg-3: var(--neutral-200);           /* #7A869A — muted / metadata */
+  --fg-disabled: var(--neutral-100);
+  --fg-on-navy:  var(--primary-lighter);/* #C8E3F7 — text on navy */
+  --fg-link:     var(--primary);        /* links use primary navy/blue */
+
+  /* ===== TYPE ========================================================= */
+  --font-sans: 'Switzer', 'Helvetica Neue', Arial, sans-serif;
+  --font-icon: 'Material Icons';
+
+  --fw-regular:  400;
+  --fw-medium:   500;
+  --fw-semibold: 600;
+  --fw-bold:     700;
+
+  /* Switzer scale (px from the 2.0 type sheet & real usage) */
+  --fs-display: 80px;   /* Display — hero numerals / marketing */
+  --fs-h1: 40px;        /* Headline H1 */
+  --fs-h2: 32px;        /* H2 — page titles */
+  --fs-h3: 28px;        /* H3 */
+  --fs-h4: 20px;        /* H4 — card / section titles */
+  --fs-h5: 16px;        /* H5 */
+  --fs-body: 16px;      /* default body (Switzer Regular) */
+  --fs-ui: 14px;        /* dense UI / table text */
+  --fs-sm: 12px;        /* captions, metadata, labels */
+
+  --lh-tight: 1.2;      /* headings */
+  --lh-snug: 1.35;
+  --lh-normal: 1.5;     /* body */
+
+  /* ===== SPACING (8-pt) =============================================== */
+  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px;  --space-6: 24px;  --space-7: 32px;  --space-8: 40px;
+  --space-9: 48px;  --space-10: 64px;
+
+  /* ===== RADII ======================================================== */
+  --radius-xs: 3px;     /* swatch / tiny chips */
+  --radius-sm: 4px;     /* inputs, checkboxes */
+  --radius-md: 8px;     /* cards, menus, dialogs */
+  --radius-lg: 12px;    /* large cards */
+  --radius-xl: 16px;    /* feature cards */
+  --radius-pill: 999px; /* BUTTONS are full pills (Figma radius 40) */
+  --radius-circle: 50%;
+
+  /* ===== ELEVATION (very soft, navy-tinted) ========================== */
+  --shadow-1: 0px 1px 1px rgba(2,28,82,0.10), 0px 0px 1px rgba(2,28,82,0.12);     /* raised control */
+  --shadow-2: 0px 8px 16px rgba(2,28,82,0.04), 0px 2px 4px rgba(2,28,82,0.06);    /* card */
+  --shadow-3: 0px 12px 24px rgba(2,28,82,0.10), 0px 0px 1px rgba(2,28,82,0.10);   /* overlay/menu */
+  --shadow-4: 0px 20px 32px rgba(2,28,82,0.12), 0px 0px 1px rgba(2,28,82,0.10);   /* modal/dialog */
+
+  /* ===== MOTION ======================================================= */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 0.12s; --dur-base: 0.2s; --dur-slow: 0.35s;
+  --hover-opacity: 0.85;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+html, body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  color: var(--fg-2);
+  background-color: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Semantic type styles (Switzer)
+   Headings use Medium (500); labels/buttons Semibold (600)/Bold (700).
+   ========================================================================== */
+h1, .ic-display {
+  font: var(--fw-medium) var(--fs-display)/var(--lh-tight) var(--font-sans);
+  color: var(--fg-1); letter-spacing: -0.02em; margin: 0 0 var(--space-5);
+}
+.ic-h1 {
+  font: var(--fw-medium) var(--fs-h1)/var(--lh-tight) var(--font-sans);
+  color: var(--fg-1); letter-spacing: -0.01em; margin: 0 0 var(--space-4);
+}
+h2, .ic-h2 {
+  font: var(--fw-medium) var(--fs-h2)/var(--lh-tight) var(--font-sans);
+  color: var(--fg-1); letter-spacing: -0.01em; margin: 0 0 var(--space-4);
+}
+h3, .ic-h3 {
+  font: var(--fw-medium) var(--fs-h3)/var(--lh-snug) var(--font-sans);
+  color: var(--fg-1); margin: 0 0 var(--space-3);
+}
+h4, .ic-h4 {
+  font: var(--fw-medium) var(--fs-h4)/var(--lh-snug) var(--font-sans);
+  color: var(--fg-1); margin: 0 0 var(--space-2);
+}
+h5, .ic-h5 {
+  font: var(--fw-semibold) var(--fs-h5)/var(--lh-normal) var(--font-sans);
+  color: var(--fg-1); margin: 0 0 var(--space-2);
+}
+p, .ic-body {
+  font: var(--fw-regular) var(--fs-body)/var(--lh-normal) var(--font-sans);
+  color: var(--fg-2); margin: 0 0 var(--space-3);
+}
+.ic-ui    { font: var(--fw-regular) var(--fs-ui)/var(--lh-normal) var(--font-sans); color: var(--fg-2); }
+.ic-label { font: var(--fw-semibold) var(--fs-ui)/var(--lh-snug) var(--font-sans); color: var(--fg-1); }
+.ic-caption { font: var(--fw-regular) var(--fs-sm)/var(--lh-normal) var(--font-sans); color: var(--fg-3); }
+.ic-eyebrow {
+  font: var(--fw-semibold) var(--fs-sm)/1 var(--font-sans);
+  color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.08em;
+}
+.ic-link { color: var(--fg-link); font-weight: var(--fw-medium); text-decoration: none; }
+.ic-link:hover { text-decoration: underline; }
+
+code, .ic-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-ui);
+  background: var(--neutral-20); border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm); padding: 2px 6px;
+}

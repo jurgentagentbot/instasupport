@@ -1,0 +1,95 @@
+# Queries for the Instaclause Support Hub
+
+# 1. Retrieve a list of tickets for a specific queue
+query ListTicketsByQueue($classification: String!, $statuses: [String!]!) @auth(level: USER, insecureReason: "Any signed-in support agent can query and edit tickets.") {
+  tickets(
+    where: {
+      classification: { eq: $classification }
+      status: { in: $statuses }
+    }
+    orderBy: [{ receivedAt: DESC }]
+  ) {
+    id
+    gmailThreadId
+    gmailMessageId
+    senderEmail
+    senderName
+    subject
+    bodyText
+    receivedAt
+    status
+    classification
+    classificationConfidence
+    claimedBy
+    createdAt
+  }
+}
+
+# 2. Get a single ticket, including its drafts and sent replies
+query GetTicket($id: UUID!) @auth(level: USER, insecureReason: "Any signed-in support agent can query and edit tickets.") {
+  ticket(id: $id) {
+    id
+    gmailThreadId
+    gmailMessageId
+    senderEmail
+    senderName
+    subject
+    bodyText
+    bodyHtml
+    receivedAt
+    status
+    classification
+    classificationConfidence
+    claimedBy
+    createdAt
+    drafts: ticketDrafts_on_ticket(orderBy: [{ generatedAt: DESC }]) {
+      id
+      draftBody
+      sourceNotionPages
+      modelUsed
+      generatedAt
+    }
+    replies: ticketReplies_on_ticket(orderBy: [{ sentAt: ASC }]) {
+      id
+      body
+      sentBy
+      sentAt
+      gmailMessageId
+      draftUsed
+      draftEdited
+    }
+  }
+}
+
+# 3. Vector similarity search across Notion knowledge base chunks (KB / RAG feature).
+# PARKED — temporarily commented out so the rest of the SDK can generate.
+# Firebase Data Connect's generated *client* SDK does not support a `Vector` value
+# as an operation input variable (codegen fails: "vector type is not supported").
+# This query is server-only (@auth NO_ACCESS) and belongs to the n8n/RAG flow, which
+# is out of scope for the base app right now. Revisit when building KB search:
+# embed server-side via `compare_embed`, or generate via the separate Admin SDK path.
+#
+# query SearchKbChunks($vector: Vector!, $k: Int!) @auth(level: NO_ACCESS) {
+#   kbChunks_embedding_similarity(
+#     compare: $vector
+#     method: COSINE
+#     limit: $k
+#   ) {
+#     id
+#     notionPageId
+#     notionPageTitle
+#     notionPageUrl
+#     content
+#     syncedAt
+#     _metadata {
+#       distance
+#     }
+#   }
+# }
+
+# 4. Check if a ticket exists by its Gmail Message ID (for idempotency check in API route)
+query GetTicketByMessageId($gmailMessageId: String!) @auth(level: NO_ACCESS) {
+  tickets(where: { gmailMessageId: { eq: $gmailMessageId } }) {
+    id
+  }
+}

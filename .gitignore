@@ -1,0 +1,22 @@
+/node_modules
+/.next
+/out
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# Firebase
+firebase-debug.log
+firebase-debug.*.log
+apphosting.emulator.yaml
+
+# Secrets — never commit (OAuth client config + mailbox login tokens)
+.secrets/
+
+# Local env files — never commit (may hold secrets like INTERNAL_API_SECRET)
+.env*.local
+
+# Data Connect local emulator data + debug logs
+dataconnect/.dataconnect/pgliteData/
+dataconnect-debug.log
+.gstack/

@@ -1,0 +1,138 @@
+# Mutations for the Instaclause Support Hub
+
+# 1. Create a ticket (idempotency handled by pre-checking gmailMessageId in API route)
+mutation CreateTicket(
+  $gmailThreadId: String!
+  $gmailMessageId: String!
+  $senderEmail: String!
+  $senderName: String
+  $subject: String!
+  $bodyText: String!
+  $bodyHtml: String
+  $receivedAt: Timestamp!
+  $status: String!
+  $classification: String
+  $classificationConfidence: Float
+) @auth(level: NO_ACCESS) {
+  ticket_insert(
+    data: {
+      gmailThreadId: $gmailThreadId
+      gmailMessageId: $gmailMessageId
+      senderEmail: $senderEmail
+      senderName: $senderName
+      subject: $subject
+      bodyText: $bodyText
+      bodyHtml: $bodyHtml
+      receivedAt: $receivedAt
+      status: $status
+      classification: $classification
+      classificationConfidence: $classificationConfidence
+    }
+  )
+}
+
+# 2. Update the AI classification of a ticket
+mutation UpdateClassification(
+  $id: UUID!
+  $classification: String!
+  $classificationConfidence: Float!
+) @auth(level: USER, insecureReason: "Any signed-in support agent can update classification.") {
+  ticket_update(
+    id: $id
+    data: {
+      classification: $classification
+      classificationConfidence: $classificationConfidence
+    }
+  )
+}
+
+# 3. Claim a ticket - atomic update using Compare-And-Swap (CAS)
+# Enforces that status must be 'open' to succeed.
+# Enforces that claimedBy is set to the current user's UID (from auth token).
+mutation ClaimTicket($id: UUID!) @auth(level: USER) {
+  ticket_updateMany(
+    where: {
+      id: { eq: $id }
+      status: { eq: "open" }
+    }
+    data: {
+      status: "claimed"
+      claimedBy_expr: "auth.uid"
+    }
+  )
+}
+
+# 4. Create an AI draft reply for a ticket
+mutation CreateDraft(
+  $ticketId: UUID!
+  $draftBody: String!
+  $sourceNotionPages: String
+  $modelUsed: String!
+) @auth(level: NO_ACCESS) {
+  ticketDraft_insert(
+    data: {
+      ticketId: $ticketId
+      draftBody: $draftBody
+      sourceNotionPages: $sourceNotionPages
+      modelUsed: $modelUsed
+    }
+  )
+}
+
+# 5. Insert a reply and mark the ticket as resolved in a single transaction
+mutation CreateReplyAndResolve(
+  $ticketId: UUID!
+  $body: String!
+  $sentBy: String!
+  $gmailMessageId: String!
+  $draftUsed: Boolean!
+  $draftEdited: Boolean!
+) @auth(level: NO_ACCESS) @transaction {
+  ticketReply_insert(
+    data: {
+      ticketId: $ticketId
+      body: $body
+      sentBy: $sentBy
+      gmailMessageId: $gmailMessageId
+      draftUsed: $draftUsed
+      draftEdited: $draftEdited
+    }
+  )
+  ticket_update(
+    id: $ticketId
+    data: {
+      status: "resolved"
+    }
+  )
+}
+
+# 6. Archive a ticket (e.g., spam)
+mutation ArchiveTicket($id: UUID!) @auth(level: NO_ACCESS) {
+  ticket_update(
+    id: $id
+    data: {
+      status: "archived"
+    }
+  )
+}
+
+# 7. Sync Notion KB chunks - atomic deletion and replacement (KB / RAG feature).
+# PARKED — commented out so the SDK can generate. The generated client SDK does not
+# support bulk `_Data` input types (here `KbChunk_Data`) as operation inputs, and these
+# rows also carry a `Vector` embedding (unsupported as SDK input). Like SearchKbChunks,
+# this is server-only (@auth NO_ACCESS) and part of the n8n/RAG flow that's out of scope
+# for the base app. Revisit when building KB sync (Admin SDK / server-side path).
+#
+# mutation SyncKbChunks(
+#   $notionPageId: String!
+#   $chunks: [KbChunk_Data!]! @allow(fields: "notionPageId notionPageTitle notionPageUrl content embedding syncedAt")
+# ) @auth(level: NO_ACCESS) @transaction {
+#   kbChunk_deleteMany(
+#     where: {
+#       notionPageId: { eq: $notionPageId }
+#     }
+#   )
+#   kbChunk_insertMany(
+#     data: $chunks
+#   )
+# }
