@@ -155,6 +155,8 @@ export interface ListTicketsData {
     isRead: boolean;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
   } & Ticket_Key)[];
@@ -245,6 +247,8 @@ export interface GetTicketData {
     status: string;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
     replies: ({
@@ -553,6 +557,8 @@ export interface UpdateClassificationVariables {
   id: UUIDString;
   classification: string;
   classificationConfidence: number;
+  classificationReasoning?: string | null;
+  classificationSource: string;
 }
 ```
 ### Return Type
@@ -605,10 +611,12 @@ export default function UpdateClassificationComponent() {
     id: ..., 
     classification: ..., 
     classificationConfidence: ..., 
+    classificationReasoning: ..., // optional
+    classificationSource: ..., 
   };
   mutation.mutate(updateClassificationVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ id: ..., classification: ..., classificationConfidence: ..., });
+  mutation.mutate({ id: ..., classification: ..., classificationConfidence: ..., classificationReasoning: ..., classificationSource: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {

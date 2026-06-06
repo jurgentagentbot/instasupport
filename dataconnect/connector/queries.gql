@@ -16,6 +16,8 @@ query ListTickets @auth(level: USER, insecureReason: "Any signed-in support agen
     isRead
     classification
     classificationConfidence
+    classificationReasoning
+    classificationSource
     claimedBy
     createdAt
   }
@@ -36,6 +38,8 @@ query GetTicket($id: UUID!) @auth(level: USER, insecureReason: "Any signed-in su
     status
     classification
     classificationConfidence
+    classificationReasoning
+    classificationSource
     claimedBy
     createdAt
     replies: ticketReplies_on_ticket(orderBy: [{ sentAt: ASC }]) {

@@ -69,6 +69,25 @@ export default function Thread({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
+  // The "···" overflow menu in the header (holds the "Assign to me" action).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onDown(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    }
+    function onKey(e: globalThis.KeyboardEvent) {
+      if (e.key === 'Escape') setMoreOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
+
   // Auto-scroll to the latest message whenever the open conversation changes.
   useEffect(() => {
     const el = msgsRef.current;
@@ -97,7 +116,7 @@ export default function Thread({
     }
   }
   function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       handleSend();
     }
@@ -114,13 +133,8 @@ export default function Thread({
           </div>
         </div>
         <div className="thread__actions">
-          {conv.ticketStatus === 'open' && (
-            <button className="resolve" onClick={() => onClaim(conv.id)} disabled={claiming}>
-              <Icon name="inbox" /> {claiming ? 'Claiming…' : 'Claim'}
-            </button>
-          )}
           {conv.ticketStatus === 'claimed' && (
-            <span className="openpill">Claimed by {claimedLabel}</span>
+            <span className="openpill">Assigned to {claimedLabel}</span>
           )}
           {conv.ticketStatus === 'resolved' && <span className="openpill">Resolved</span>}
           <button
@@ -133,9 +147,34 @@ export default function Thread({
           <button className="toolbtn" title="Snooze">
             <Icon name="schedule" />
           </button>
-          <button className="toolbtn" title="More">
-            <Icon name="more_horiz" />
-          </button>
+          {conv.ticketStatus === 'open' && (
+            <div className="toolwrap" ref={moreRef}>
+              <button
+                className={`toolbtn ${moreOpen ? 'is-open' : ''}`}
+                title="More"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((o) => !o)}
+              >
+                <Icon name="more_horiz" />
+              </button>
+              {moreOpen && (
+                <div className="menu" role="menu">
+                  <button
+                    className="menu__item"
+                    role="menuitem"
+                    disabled={claiming}
+                    onClick={() => {
+                      onClaim(conv.id);
+                      setMoreOpen(false);
+                    }}
+                  >
+                    {claiming ? 'Assigning…' : 'Assign to me'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {conv.ticketStatus === 'resolved' ? (
             <button className="resolve" onClick={() => onReopen(conv.id)}>
               <Icon name="inbox" /> Re-open
@@ -220,7 +259,7 @@ export default function Thread({
             placeholder={
               composer === 'note'
                 ? 'Add a private note. Only your team can see this.'
-                : `Reply to ${firstName}. Press Enter to send, Shift + Enter for a new line.`
+                : `Reply to ${firstName}. Press ⌘ + Enter to send, Enter for a new line.`
             }
           />
           <div className="composer__bar">

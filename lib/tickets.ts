@@ -5,6 +5,7 @@
 // just call these functions. Server-only (pulls in the admin DB client).
 
 import { adminGraphql } from './dataconnect-admin';
+import { fetchInboxTickets } from './gmail';
 import type { Conversation } from './mockData';
 
 export interface TicketRow {
@@ -105,6 +106,27 @@ const GET_TICKET_BY_ID = `
     ticket(id: $id) { id gmailThreadId senderEmail subject }
   }`;
 
+// Just the field the "manual wins" guard needs before writing a classification.
+const GET_CLASSIFICATION_SOURCE = `
+  query GetClassificationSource($id: UUID!) {
+    ticket(id: $id) { id classificationSource }
+  }`;
+
+// Write a classification (label + confidence + the model's one-line reasoning).
+// source is "ai" (the n8n classifier) or "manual" (a human re-classified).
+const UPDATE_CLASSIFICATION = `
+  mutation UpdateClassification(
+    $id: UUID!, $classification: String!, $classificationConfidence: Float!,
+    $classificationReasoning: String, $classificationSource: String!
+  ) {
+    ticket_update(id: $id, data: {
+      classification: $classification
+      classificationConfidence: $classificationConfidence
+      classificationReasoning: $classificationReasoning
+      classificationSource: $classificationSource
+    })
+  }`;
+
 // Record a sent reply on the ticket. draftUsed/draftEdited are false for a
 // hand-written reply (the AI-draft feedback signals arrive in Phase 4).
 const ADD_REPLY = `
@@ -159,6 +181,20 @@ export async function createTicketFromEmail(
   return { ticketId: inserted.ticket_insert.id, created: true };
 }
 
+// One ingestion pass: read recent inbox email and upsert each as a ticket.
+// Idempotent (createTicketFromEmail keys on gmailThreadId), so running it again
+// only picks up new mail. Shared by the manual "Sync" button (/api/tickets/sync)
+// and the automatic scheduler (/api/ingest); returns how many were new vs seen.
+export async function syncInboxToTickets(): Promise<{ created: number; total: number }> {
+  const emails = await fetchInboxTickets();
+  let created = 0;
+  for (const email of emails) {
+    const { created: isNew } = await createTicketFromEmail(email);
+    if (isNew) created += 1;
+  }
+  return { created, total: emails.length };
+}
+
 // Returns true if this caller won the claim, false if it was already taken.
 export async function claimTicket(ticketId: string, uid: string): Promise<boolean> {
   const res = await adminGraphql<{ ticket_updateMany: number }>(CLAIM_TICKET, {
@@ -176,6 +212,37 @@ export async function setTicketRead(id: string, isRead: boolean): Promise<void> 
 // Resolve or re-open a ticket.
 export async function setTicketStatus(id: string, status: string): Promise<void> {
   await adminGraphql(SET_STATUS, { id, status });
+}
+
+export type ClassificationResult =
+  | { applied: true }
+  | { applied: false; reason: 'not_found' | 'manual_override' };
+
+// Save a classification onto a ticket. "Manual wins": an AI result never
+// overwrites a ticket a human already re-classified (source "manual"); a manual
+// result always writes. Returns whether it was applied (and if not, why).
+export async function setClassification(args: {
+  id: string;
+  classification: string;
+  classificationConfidence: number;
+  classificationReasoning?: string | null;
+  source: 'ai' | 'manual';
+}): Promise<ClassificationResult> {
+  const { ticket } = await adminGraphql<{
+    ticket: { id: string; classificationSource: string | null } | null;
+  }>(GET_CLASSIFICATION_SOURCE, { id: args.id });
+  if (!ticket) return { applied: false, reason: 'not_found' };
+  if (args.source === 'ai' && ticket.classificationSource === 'manual') {
+    return { applied: false, reason: 'manual_override' };
+  }
+  await adminGraphql(UPDATE_CLASSIFICATION, {
+    id: args.id,
+    classification: args.classification,
+    classificationConfidence: args.classificationConfidence,
+    classificationReasoning: args.classificationReasoning ?? null,
+    classificationSource: args.source,
+  });
+  return { applied: true };
 }
 
 export interface TicketBasics {

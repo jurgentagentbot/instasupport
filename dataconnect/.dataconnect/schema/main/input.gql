@@ -67,6 +67,22 @@ input Ticket_Data {
   """
   classificationConfidence_update: [Float_Update!] @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Ticket`.`classificationReasoning` of type `String`
+  """
+  classificationReasoning: String
+  """
+  ✨ `_expr` server value variant of `classificationReasoning` (✨ Generated from Field `Ticket`.`classificationReasoning` of type `String`)
+  """
+  classificationReasoning_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Ticket`.`classificationSource` of type `String`
+  """
+  classificationSource: String
+  """
+  ✨ `_expr` server value variant of `classificationSource` (✨ Generated from Field `Ticket`.`classificationSource` of type `String`)
+  """
+  classificationSource_expr: String_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Ticket`.`createdAt` of type `Timestamp!`
   """
   createdAt: Timestamp
@@ -200,6 +216,14 @@ input Ticket_Filter {
   """
   classificationConfidence: Float_Filter
   """
+  ✨ Generated from Field `Ticket`.`classificationReasoning` of type `String`
+  """
+  classificationReasoning: String_Filter
+  """
+  ✨ Generated from Field `Ticket`.`classificationSource` of type `String`
+  """
+  classificationSource: String_Filter
+  """
   ✨ Generated from Field `Ticket`.`createdAt` of type `Timestamp!`
   """
   createdAt: Timestamp_Filter
@@ -293,6 +317,14 @@ input Ticket_Having {
   ✨ Generated from Field `Ticket`.`classificationConfidence_count` of type `Int!`
   """
   classificationConfidence_count: Int_Filter
+  """
+  ✨ Generated from Field `Ticket`.`classificationReasoning_count` of type `Int!`
+  """
+  classificationReasoning_count: Int_Filter
+  """
+  ✨ Generated from Field `Ticket`.`classificationSource_count` of type `Int!`
+  """
+  classificationSource_count: Int_Filter
   """
   ✨ Generated from Field `Ticket`.`classification_count` of type `Int!`
   """
@@ -425,6 +457,14 @@ input Ticket_Order {
   """
   classificationConfidence: OrderDirection
   """
+  ✨ Generated from Field `Ticket`.`classificationReasoning` of type `String`
+  """
+  classificationReasoning: OrderDirection
+  """
+  ✨ Generated from Field `Ticket`.`classificationSource` of type `String`
+  """
+  classificationSource: OrderDirection
+  """
   ✨ Generated from Field `Ticket`.`createdAt` of type `Timestamp!`
   """
   createdAt: OrderDirection
@@ -480,6 +520,14 @@ input Ticket_Order {
   ✨ Generated from Field `Ticket`.`classificationConfidence_count` of type `Int!`
   """
   classificationConfidence_count: OrderDirection
+  """
+  ✨ Generated from Field `Ticket`.`classificationReasoning_count` of type `Int!`
+  """
+  classificationReasoning_count: OrderDirection
+  """
+  ✨ Generated from Field `Ticket`.`classificationSource_count` of type `Int!`
+  """
+  classificationSource_count: OrderDirection
   """
   ✨ Generated from Field `Ticket`.`classification_count` of type `Int!`
   """

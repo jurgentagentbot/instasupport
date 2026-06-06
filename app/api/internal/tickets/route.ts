@@ -6,14 +6,19 @@
 // database work lives in lib/tickets; this file owns the HTTP concerns: the
 // shared-secret gate, input validation, and status codes.
 //
-// Two actions, chosen by the `action` field in the POSTed JSON body:
-//   { action: "create", ...email fields }      -> save a new ticket (idempotent)
-//   { action: "claim",  ticketId, uid }        -> an agent grabs the ticket
+// Three actions, chosen by the `action` field in the POSTed JSON body:
+//   { action: "create",   ...email fields }              -> save a new ticket (idempotent)
+//   { action: "claim",    ticketId, uid }                -> an agent grabs the ticket
+//   { action: "classify", ticketId, label, confidence, reasoning }
+//                                                         -> the n8n classifier's result
 //
 // firebase-admin needs Node APIs, so this must run on the Node runtime (not Edge).
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createTicketFromEmail, claimTicket } from '@/lib/tickets';
+import { createTicketFromEmail, claimTicket, setClassification } from '@/lib/tickets';
+
+// The only labels we accept back from n8n (the classifier output is untrusted).
+const LABELS = ['product_support', 'legal', 'spam', 'other'];
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,6 +42,41 @@ async function handleCreate(body: Record<string, unknown>) {
   }
   const { ticketId, created } = await createTicketFromEmail(body as never);
   return NextResponse.json({ ticketId, created }, { status: created ? 201 : 200 });
+}
+
+// n8n posts the classification result back here. The label and confidence are
+// untrusted: we accept only the four allowed labels and clamp confidence to
+// [0,1] before saving. Always recorded as source "ai" — a human's manual label
+// (set via the UI) wins and is never overwritten (enforced in setClassification).
+async function handleClassify(body: Record<string, unknown>) {
+  const { ticketId, label, confidence, reasoning } = body;
+  if (typeof ticketId !== 'string' || ticketId === '') {
+    return NextResponse.json({ error: 'ticketId is required' }, { status: 400 });
+  }
+  if (typeof label !== 'string' || !LABELS.includes(label)) {
+    return NextResponse.json({ error: `label must be one of: ${LABELS.join(', ')}` }, { status: 400 });
+  }
+  if (typeof confidence !== 'number' || Number.isNaN(confidence)) {
+    return NextResponse.json({ error: 'confidence must be a number' }, { status: 400 });
+  }
+  const clamped = Math.min(1, Math.max(0, confidence));
+  const result = await setClassification({
+    id: ticketId,
+    classification: label,
+    classificationConfidence: clamped,
+    classificationReasoning: typeof reasoning === 'string' ? reasoning : null,
+    source: 'ai',
+  });
+  if (!result.applied && result.reason === 'not_found') {
+    return NextResponse.json({ error: 'ticket not found' }, { status: 404 });
+  }
+  return NextResponse.json({
+    classified: result.applied,
+    ticketId,
+    label,
+    confidence: clamped,
+    ...(result.applied ? {} : { skipped: result.reason }),
+  });
 }
 
 async function handleClaim(body: Record<string, unknown>) {
@@ -70,9 +110,11 @@ export async function POST(req: NextRequest) {
         return await handleCreate(body);
       case 'claim':
         return await handleClaim(body);
+      case 'classify':
+        return await handleClassify(body);
       default:
         return NextResponse.json(
-          { error: 'unknown action; expected "create" or "claim"' },
+          { error: 'unknown action; expected "create", "claim", or "classify"' },
           { status: 400 },
         );
     }
