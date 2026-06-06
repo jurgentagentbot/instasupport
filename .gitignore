@@ -1,22 +1,44 @@
+# Dependencies
 /node_modules
+
+# Next.js build output
 /.next
 /out
 *.tsbuildinfo
 next-env.d.ts
+
+# OS
 .DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
 # Firebase
 firebase-debug.log
 firebase-debug.*.log
 apphosting.emulator.yaml
+.firebase/logs/
 
 # Secrets — never commit (OAuth client config + mailbox login tokens)
 .secrets/
 
+# Local agent preferences — personal, not for sharing
+CLAUDE.local.md
+
 # Local env files — never commit (may hold secrets like INTERNAL_API_SECRET)
 .env*.local
+.env
 
 # Data Connect local emulator data + debug logs
 dataconnect/.dataconnect/pgliteData/
 dataconnect-debug.log
+
+# Editor
+.idea/
+
+# gstack
 .gstack/
