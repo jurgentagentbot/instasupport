@@ -48,3 +48,29 @@ env:
     value: "europe-west1"
     availability:
       - RUNTIME
+
+  # Shared secret guarding /api/ingest (the automatic Cloud Scheduler trigger).
+  # This is a REAL secret, so it is NOT inlined here — it is stored in Google
+  # Cloud Secret Manager and referenced by name. Create it once with:
+  #   firebase apphosting:secrets:set INGEST_SECRET
+  # then grant the backend access when prompted. Cloud Scheduler must send the
+  # same value in an `x-ingest-secret` header (see docs/AUTO_INGEST.md).
+  - variable: INGEST_SECRET
+    secret: INGEST_SECRET
+    availability:
+      - RUNTIME
+
+  # Gmail credentials for the mailbox sync. Locally these come from JSON files in
+  # .secrets/ (gitignored, written by `npm run authorize`). That folder is never
+  # deployed, so in the cloud the same JSON is delivered from Secret Manager.
+  # Create the secrets with:
+  #   firebase apphosting:secrets:set gmail-oauth-client --data-file .secrets/oauth-client.json
+  #   firebase apphosting:secrets:set gmail-token        --data-file .secrets/token.json
+  - variable: GMAIL_OAUTH_CLIENT
+    secret: gmail-oauth-client
+    availability:
+      - RUNTIME
+  - variable: GMAIL_TOKEN
+    secret: gmail-token
+    availability:
+      - RUNTIME

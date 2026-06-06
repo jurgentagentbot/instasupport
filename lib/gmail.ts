@@ -8,20 +8,39 @@
 
 import { google, gmail_v1 } from 'googleapis';
 import sanitizeHtml from 'sanitize-html';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Conversation, Message } from './mockData';
 
 const SECRETS_DIR = path.join(process.cwd(), '.secrets');
 
+// Load one credential blob. Locally it comes from a file in .secrets/ (written by
+// `npm run authorize`). In the cloud that folder isn't deployed (it's gitignored),
+// so we fall back to an environment variable holding the same JSON — supplied via
+// Firebase Secret Manager (see apphosting.yaml). Same secret, two delivery routes.
+function loadCredential(fileName: string, envVar: string): unknown {
+  const filePath = path.join(SECRETS_DIR, fileName);
+  if (existsSync(filePath)) return JSON.parse(readFileSync(filePath, 'utf8'));
+  const fromEnv = process.env[envVar];
+  if (fromEnv) return JSON.parse(fromEnv);
+  throw new Error(
+    `Gmail credential missing: no .secrets/${fileName} file and no ${envVar} env var. ` +
+      `Run \`npm run authorize\` locally, or set ${envVar} in Firebase Secret Manager.`,
+  );
+}
+
 function gmailClient(): gmail_v1.Gmail {
-  const client = JSON.parse(readFileSync(path.join(SECRETS_DIR, 'oauth-client.json'), 'utf8'));
-  const token = JSON.parse(readFileSync(path.join(SECRETS_DIR, 'token.json'), 'utf8'));
+  const client = loadCredential('oauth-client.json', 'GMAIL_OAUTH_CLIENT') as {
+    installed?: Record<string, string>;
+    web?: Record<string, string>;
+  };
+  const token = loadCredential('token.json', 'GMAIL_TOKEN');
   const cfg = client.installed ?? client.web;
+  if (!cfg) throw new Error('Gmail oauth-client credential has no "installed" or "web" section');
   const auth = new google.auth.OAuth2(cfg.client_id, cfg.client_secret);
   // The token includes a long-lived refresh_token; the library swaps it for a
   // fresh access token automatically when the current one expires.
-  auth.setCredentials(token);
+  auth.setCredentials(token as Parameters<typeof auth.setCredentials>[0]);
   return google.gmail({ version: 'v1', auth });
 }
 
