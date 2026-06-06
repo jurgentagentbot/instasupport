@@ -26,6 +26,9 @@ apphosting.emulator.yaml
 # Secrets — never commit (OAuth client config + mailbox login tokens)
 .secrets/
 
+# Local agent preferences — personal, not for sharing
+CLAUDE.local.md
+
 # Local env files — never commit (may hold secrets like INTERNAL_API_SECRET)
 .env*.local
 .env
