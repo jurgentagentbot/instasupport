@@ -1,5 +1,6 @@
-// Frontend-facing resolve / re-open. The browser posts the ticket id and the
-// target status ("open" or "resolved"). Mirrors the claim route's shape.
+// Frontend-facing status change. The browser posts the ticket id and the target
+// status. Used by resolve / re-open and by the Pipeline board's block / unblock
+// (which set "blocked" / "claimed"). Mirrors the claim route's shape.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { setTicketStatus } from '@/lib/tickets';
@@ -8,7 +9,7 @@ import { getSessionUser } from '@/lib/auth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ALLOWED = new Set(['open', 'resolved']);
+const ALLOWED = new Set(['open', 'claimed', 'resolved', 'blocked']);
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
   }
   if (!body.ticketId || !body.status || !ALLOWED.has(body.status)) {
     return NextResponse.json(
-      { error: 'ticketId and status ("open" | "resolved") are required' },
+      { error: 'ticketId and status ("open" | "claimed" | "resolved" | "blocked") are required' },
       { status: 400 },
     );
   }

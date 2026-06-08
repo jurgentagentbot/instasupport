@@ -27,7 +27,7 @@ apphosting.emulator.yaml
 .secrets/
 
 # Local agent preferences — personal, not for sharing
-claude.local.md
+CLAUDE.local.md
 
 # Local env files — never commit (may hold secrets like INTERNAL_API_SECRET)
 .env*.local

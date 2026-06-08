@@ -181,6 +181,28 @@ export async function createTicketFromEmail(
   return { ticketId: inserted.ticket_insert.id, created: true };
 }
 
+// Hand a brand-new ticket to the n8n classifier (Phase 3, P3-M4). Fire-and-forget:
+// we never await the result and never let a failure surface — if n8n is slow or
+// down, the ticket just stays unlabeled and Sync still returns fast. n8n posts the
+// label back to /api/internal/tickets (action: "classify") on its own time.
+// Does nothing unless N8N_CLASSIFY_WEBHOOK_URL is set (so local dev without n8n is fine).
+function pushToClassifier(ticketId: string, email: NewTicket): void {
+  const url = process.env.N8N_CLASSIFY_WEBHOOK_URL;
+  if (!url) return;
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ticketId,
+      subject: email.subject,
+      bodyText: email.bodyText,
+      senderEmail: email.senderEmail,
+    }),
+  }).catch((err) => {
+    console.error('[n8n classify push] failed:', err instanceof Error ? err.message : err);
+  });
+}
+
 // One ingestion pass: read recent inbox email and upsert each as a ticket.
 // Idempotent (createTicketFromEmail keys on gmailThreadId), so running it again
 // only picks up new mail. Shared by the manual "Sync" button (/api/tickets/sync)
@@ -189,8 +211,11 @@ export async function syncInboxToTickets(): Promise<{ created: number; total: nu
   const emails = await fetchInboxTickets();
   let created = 0;
   for (const email of emails) {
-    const { created: isNew } = await createTicketFromEmail(email);
-    if (isNew) created += 1;
+    const { ticketId, created: isNew } = await createTicketFromEmail(email);
+    if (isNew) {
+      created += 1;
+      pushToClassifier(ticketId, email); // only new tickets go to the classifier
+    }
   }
   return { created, total: emails.length };
 }

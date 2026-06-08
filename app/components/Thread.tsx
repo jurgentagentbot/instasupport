@@ -44,6 +44,7 @@ export default function Thread({
   onClaim,
   onResolve,
   onReopen,
+  onBlockToggle,
   onToggleRead,
   onSend,
 }: {
@@ -56,6 +57,7 @@ export default function Thread({
   onClaim: (ticketId: string) => void;
   onResolve: (ticketId: string) => void;
   onReopen: (ticketId: string) => void;
+  onBlockToggle: (ticketId: string, next: 'blocked' | 'claimed') => void;
   onToggleRead: (ticketId: string, isRead: boolean) => void;
   onSend: (ticketId: string, body: string) => Promise<void> | void;
 }) {
@@ -136,6 +138,9 @@ export default function Thread({
           {conv.ticketStatus === 'claimed' && (
             <span className="openpill">Assigned to {claimedLabel}</span>
           )}
+          {conv.ticketStatus === 'blocked' && (
+            <span className="openpill openpill--blocked">Blocked · {claimedLabel}</span>
+          )}
           {conv.ticketStatus === 'resolved' && <span className="openpill">Resolved</span>}
           <button
             className="toolbtn"
@@ -174,6 +179,16 @@ export default function Thread({
                 </div>
               )}
             </div>
+          )}
+          {conv.ticketStatus === 'claimed' && (
+            <button className="resolve" onClick={() => onBlockToggle(conv.id, 'blocked')}>
+              <Icon name="outlined_flag" /> Block
+            </button>
+          )}
+          {conv.ticketStatus === 'blocked' && (
+            <button className="resolve" onClick={() => onBlockToggle(conv.id, 'claimed')}>
+              <Icon name="outlined_flag" /> Unblock
+            </button>
           )}
           {conv.ticketStatus === 'resolved' ? (
             <button className="resolve" onClick={() => onReopen(conv.id)}>

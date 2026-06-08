@@ -7,6 +7,7 @@ import LeftRail, { RailView, VIEW_LABEL } from './LeftRail';
 import ConversationList, { FilterKey, SortKey, StatusKey } from './ConversationList';
 import Thread, { ComposerMode } from './Thread';
 import DetailsPanel, { DetailsTab } from './DetailsPanel';
+import PipelineBoard from './PipelineBoard';
 import Icon from './Icon';
 import { Conversation } from '@/lib/mockData';
 import { clientAuth } from '@/lib/firebase-client';
@@ -33,14 +34,33 @@ function matchesView(view: RailView, c: Conversation): boolean {
   }
 }
 
-// Build the visible list: pick the view, narrow by read-status filter, then
-// order by date (newest first by default).
+// Does a conversation contain the search text anywhere a person would look —
+// the sender, the preview line, the contact's details, the tags, and any
+// message text that's been loaded? Case-insensitive "contains" match.
+function matchesQuery(c: Conversation, q: string): boolean {
+  const hay = [
+    c.name,
+    c.preview,
+    c.contact?.email,
+    c.contact?.role,
+    c.contact?.company,
+    ...c.tags.map((t) => t.t),
+    ...c.msgs.map((m) => ('t' in m ? m.t : 'html' in m ? m.html : '')),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return hay.includes(q);
+}
+
+// Build the visible list: pick the view, narrow by read-status filter and the
+// search box, then order by date (newest first by default).
 function selectItems(
   data: Conversation[],
   view: RailView,
   status: StatusKey,
   filter: FilterKey,
   sort: SortKey,
+  query: string,
 ): Conversation[] {
   let list = data.filter((d) => matchesView(view, d));
   if (status === 'open')
@@ -48,6 +68,8 @@ function selectItems(
   else if (status === 'resolved') list = list.filter((d) => d.ticketStatus === 'resolved');
   if (filter === 'unread') list = list.filter((d) => d.unread);
   else if (filter === 'read') list = list.filter((d) => !d.unread);
+  const q = query.trim().toLowerCase();
+  if (q) list = list.filter((d) => matchesQuery(d, q));
   const ordered = [...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)); // newest first
   if (sort === 'oldest') ordered.reverse();
   return ordered;
@@ -65,12 +87,17 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   const [syncing, setSyncing] = useState(false);
   const [claiming, setClaiming] = useState(false);
 
+  // Which way the queue is shown: the classic scrolling list, or the Pipeline
+  // board (a read-only kanban overview). Lives in component state (per session).
+  const [viewMode, setViewMode] = useState<'list' | 'board'>('list');
+
   const [view, setView] = useState<RailView>('all');
   const [status, setStatus] = useState<StatusKey>('open');
   const [filter, setFilter] = useState<FilterKey>('all');
   const [sort, setSort] = useState<SortKey>('newest');
   const [composer, setComposer] = useState<ComposerMode>('reply');
   const [detailsTab, setDetailsTab] = useState<DetailsTab>('contact');
+  const [query, setQuery] = useState('');
 
   // Which ticket is open comes from the URL, not local state: "/" → none (we open
   // the first below), "/tickets/abc" → "abc". This is what makes a ticket
@@ -198,8 +225,10 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     }).catch(() => {});
   }
 
-  // Resolve / re-open from the thread header.
-  function handleStatusChange(id: string, next: 'open' | 'resolved') {
+  // Change a ticket's status: resolve / re-open (open|resolved) and the board's
+  // block / unblock (blocked|claimed). The display `status` only distinguishes
+  // resolved from everything else, matching ticketToConversation's mapping.
+  function handleStatusChange(id: string, next: 'open' | 'claimed' | 'resolved' | 'blocked') {
     patchConv(id, { ticketStatus: next, status: next === 'resolved' ? 'Resolved' : 'Open' });
     fetch('/api/tickets/status', {
       method: 'POST',
@@ -207,6 +236,31 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
       body: JSON.stringify({ ticketId: id, status: next }),
     }).catch(() => {});
   }
+
+  // Switch list ⇄ board. Opening the board clears the open ticket so the drawer
+  // doesn't cover the board on arrival; the user opens a card to bring it back.
+  function handleViewMode(m: 'list' | 'board') {
+    setViewMode(m);
+    if (m === 'board' && activeId) router.push('/');
+  }
+
+  // A card was dragged to another column. Map the target column to the existing
+  // action: New→Ongoing is a race-safe claim; everything else is a status change.
+  // (PipelineBoard only calls this for moves it deems valid, but the target→status
+  // mapping lives here since these are the same actions the drawer buttons use.)
+  function handleMove(id: string, toColumn: 'new' | 'ongoing' | 'blocked' | 'done') {
+    const conv = data.find((d) => d.id === id);
+    if (!conv) return;
+    if (toColumn === 'ongoing' && conv.ticketStatus === 'open') {
+      handleClaim(id);
+      return;
+    }
+    const status = { new: 'open', ongoing: 'claimed', blocked: 'blocked', done: 'resolved' } as const;
+    handleStatusChange(id, status[toColumn]);
+  }
+
+  // Close the board's slide-over drawer by dropping the open ticket from the URL.
+  const closeDrawer = useCallback(() => router.push('/'), [router]);
 
   // Send a reply into the customer's email thread, then show it in the thread.
   // Throws on failure so the composer can surface it (e.g. missing send scope).
@@ -236,8 +290,8 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   );
 
   const items = useMemo(
-    () => selectItems(data, view, status, filter, sort),
-    [data, view, status, filter, sort],
+    () => selectItems(data, view, status, filter, sort, query),
+    [data, view, status, filter, sort, query],
   );
 
   // Keep a valid ticket open. Whenever the visible list changes — first load, a
@@ -247,10 +301,22 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   // don't pile up in the back-button history.
   useEffect(() => {
     if (loading || !items.length) return;
+    // In board mode the drawer is closed by default — no ticket is auto-opened.
+    if (viewMode === 'board') return;
     if (!items.some((d) => d.id === activeId)) {
       router.replace(`/tickets/${items[0].id}`);
     }
-  }, [loading, items, activeId, router]);
+  }, [loading, items, activeId, router, viewMode]);
+
+  // In board mode, Escape closes the slide-over drawer.
+  useEffect(() => {
+    if (viewMode !== 'board' || !activeId) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') closeDrawer();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [viewMode, activeId, closeDrawer]);
 
   const active = data.find((d) => d.id === activeId) ?? items[0] ?? data[0];
   const activeIdx = active ? data.indexOf(active) : -1;
@@ -326,8 +392,29 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     );
   }
 
+  const threadEl = (
+    <Thread
+      conv={active}
+      idx={activeIdx}
+      composer={composer}
+      claiming={claiming}
+      meName={currentUser.name}
+      onComposer={setComposer}
+      onClaim={handleClaim}
+      onResolve={(id) => handleStatusChange(id, 'resolved')}
+      onReopen={(id) => handleStatusChange(id, 'open')}
+      onBlockToggle={(id, next) => handleStatusChange(id, next)}
+      onToggleRead={handleToggleRead}
+      onSend={handleSend}
+    />
+  );
+  const detailsEl = (
+    <DetailsPanel conv={active} idx={activeIdx} tab={detailsTab} onTab={setDetailsTab} />
+  );
+  const drawerOpen = viewMode === 'board' && !!activeId;
+
   return (
-    <div className="app">
+    <div className={`app ${viewMode === 'board' ? 'app--board' : ''}`}>
       <LeftRail
         view={view}
         counts={counts}
@@ -338,38 +425,84 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
       <div className="topbar">
         <div className="topbar__search">
           <Icon name="search" />
-          <input type="text" placeholder="Search conversations" />
+          <input
+            type="text"
+            placeholder="Search conversations"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="topbar__search-clear"
+              aria-label="Clear search"
+              onClick={() => setQuery('')}
+            >
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
+        <div className="viewtoggle" role="group" aria-label="View mode">
+          <button
+            className={`viewtoggle__btn ${viewMode === 'list' ? 'is-active' : ''}`}
+            onClick={() => handleViewMode('list')}
+          >
+            <Icon name="forum" /> List
+          </button>
+          <button
+            className={`viewtoggle__btn ${viewMode === 'board' ? 'is-active' : ''}`}
+            onClick={() => handleViewMode('board')}
+          >
+            <Icon name="bar_chart" /> Board
+          </button>
         </div>
       </div>
-      <ConversationList
-        items={items}
-        viewLabel={VIEW_LABEL[view]}
-        count={counts[view]}
-        activeId={active.id}
-        statusFilter={status}
-        filter={filter}
-        sort={sort}
-        syncing={syncing}
-        onSelect={handleSelect}
-        onStatusFilter={setStatus}
-        onFilter={setFilter}
-        onSort={setSort}
-        onSync={handleSync}
-      />
-      <Thread
-        conv={active}
-        idx={activeIdx}
-        composer={composer}
-        claiming={claiming}
-        meName={currentUser.name}
-        onComposer={setComposer}
-        onClaim={handleClaim}
-        onResolve={(id) => handleStatusChange(id, 'resolved')}
-        onReopen={(id) => handleStatusChange(id, 'open')}
-        onToggleRead={handleToggleRead}
-        onSend={handleSend}
-      />
-      <DetailsPanel conv={active} idx={activeIdx} tab={detailsTab} onTab={setDetailsTab} />
+      {viewMode === 'list' ? (
+        <>
+          <ConversationList
+            items={items}
+            viewLabel={VIEW_LABEL[view]}
+            count={counts[view]}
+            activeId={active.id}
+            statusFilter={status}
+            filter={filter}
+            sort={sort}
+            syncing={syncing}
+            onSelect={handleSelect}
+            onStatusFilter={setStatus}
+            onFilter={setFilter}
+            onSort={setSort}
+            onSync={handleSync}
+          />
+          {threadEl}
+          {detailsEl}
+        </>
+      ) : (
+        <>
+          <PipelineBoard
+            items={items}
+            activeId={activeId}
+            onSelect={handleSelect}
+            onMove={handleMove}
+          />
+          {drawerOpen && (
+            <div className="drawer-backdrop" onClick={closeDrawer}>
+              <div
+                className="drawer"
+                role="dialog"
+                aria-modal="true"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button className="drawer__close" title="Close (Esc)" onClick={closeDrawer}>
+                  <Icon name="chevron_right" />
+                </button>
+                {threadEl}
+                {detailsEl}
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
