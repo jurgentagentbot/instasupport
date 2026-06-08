@@ -2,6 +2,7 @@
 // Each value is the inner markup of a 24x24 stroked <svg>. The <Icon> component
 // wraps these; sizing comes from the surrounding CSS `font-size` (icons are 1em).
 export const ICONS: Record<string, string> = {
+  close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   chevron_left: '<polyline points="15 18 9 12 15 6"/>',
   chevron_right: '<polyline points="9 18 15 12 9 6"/>',
   search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
