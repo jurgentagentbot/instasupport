@@ -1,9 +1,9 @@
 # Instaclause Support Hub — Implementation Plan
 
 **Companion to:** [PRD.md](PRD.md)
-**Status:** Draft for review
-**Author:** Claude (planning pass)
-**Date:** 2026-06-06
+**Status:** In progress — Phase 0 ✅ done, Phase 1 ✅ effectively done, Phase 2 (auth + claim) ✅ done early; Phases 3–5 not started
+**Author:** Claude (planning pass; status updated against the code 2026-06-06)
+**Date:** 2026-06-06 (status snapshot added)
 **Scope:** A **Phase 0 foundation** plus all five product phases. **Phase 0 (foundation) and Phase 1 (the classic inbox) are detailed to build-ready depth;** Phases 2–5 are planned at milestone depth and tightened when each one starts. **Phase 5 (HubSpot contact enrichment) also has its own step-level build doc:** [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md).
 
 ---
@@ -36,6 +36,70 @@ describes *how*, with the load-bearing decisions resolved and the non-obvious go
 > added; it depends only on the Phase 1 inbox and has its own step-level build doc. A **Phase 0 (foundation /
 > walking skeleton)** was also pulled out in front of Phase 1, making the architecture stand-up — DB provisioning,
 > schema deploy, deploy pipeline, end-to-end skeleton — explicit and verifiable before any feature work begins.
+
+---
+
+## 0.5 Implementation status — what's actually built (snapshot 2026-06-06)
+
+> This section was added after the original plan, by reading the code. It is the honest "you are here"
+> marker. The milestone tables in §4 are annotated with the same ✅ / 🚧 / ⬜ markers.
+> **Legend:** ✅ done · 🚧 partial / different from plan · ⬜ not started.
+
+**The big picture: the build ran ahead of the plan's phasing.** Login and claiming — planned for **Phase 2**
+— shipped *together with* the Phase 1 inbox. So today the app is a **logged-in, claimable, reply-capable
+inbox running on a real database.** What it does *not* yet have is any AI (classification, drafts), the
+knowledge base, or HubSpot enrichment.
+
+```
+  WHAT WORKS END-TO-END TODAY
+  ───────────────────────────────────────────────────────────────
+   Google login (@instaclause.com only)          ✅  [planned P2]
+        │
+        ▼
+   Click "Sync"  ──► read Gmail ──► save as tickets in Postgres   ✅
+        │            (idempotent on gmailThreadId)
+        ▼
+   Inbox queue (single screen) ── open a ticket ── read full       ✅
+   thread live from Gmail ── mark read                             ✅
+        │
+        ├─► Claim a ticket  (race-safe compare-and-set)   ✅  [planned P2]
+        │
+        └─► Reply in-thread (sends as the mailbox) ──► resolve      ✅
+  ───────────────────────────────────────────────────────────────
+   NOT built yet:  AI triage ⬜ · AI drafts ⬜ · knowledge base ⬜
+                   · HubSpot contact panel ⬜
+```
+
+**Where reality differs from this plan (read these — they matter):**
+
+1. **Phases got reordered.** Auth (AD-6, P2-M1) and the claim compare-and-set (AD-7, P2-M2) are **already
+   implemented**, not waiting for a "Phase 2." Replies record `sentBy` and claims record the agent's email,
+   so attribution is live too. The clean Phase-1-then-Phase-2 split in this doc is now historical.
+
+2. **Ingestion is a manual "Sync" button, not a scheduled poll.** The plan (AD-3, P1-M1) called for a
+   secret-protected **`/api/ingest`** route fired by **Cloud Scheduler every ~60s**. What's built instead is
+   **`POST /api/tickets/sync`** — same upsert logic, same idempotency, but **triggered by a human clicking
+   "Sync"** (the UI also re-polls every 60s while the tab is open). There is **no `/api/ingest` route and no
+   Cloud Scheduler yet.** A future automated path is stubbed: **`/api/internal/tickets`** (a secret-gated
+   "doorway" an automation like n8n could POST to). ⮕ *Automatic ingestion remains the main open Phase 1 gap.*
+
+3. **No separate ticket-detail page.** The plan sketched an `app/tickets/[id]` route (P1-M3). The build is a
+   **single screen** (`app/page.tsx`): list on the left, thread in the centre, contact panel on the right.
+   Functionally complete; just a different shape than the doc.
+
+4. **Classification labels — resolved to four.** The schema column comment said three buckets (`product_support`,
+   `legal`, `spam_or_other`); Phase 3 is now confirmed at **four** (`product_support`, `legal`, `spam`, `other`).
+   `classification` is free text, so this is a values change, not a migration. The `classification` /
+   `classificationConfidence` columns and an `UpdateClassification` mutation already exist **but nothing writes to
+   them yet** — Phase 3 (now an **n8n-based** classifier; see §4) fills them in and adds `classificationReasoning` +
+   `classificationSource`.
+
+5. **Deploy pipeline is configured but Phase 0's "walking skeleton" check wasn't a formal step.** `apphosting.yaml`,
+   `firebase.json`, and `.firebaserc` (project `instasupport-app-development`) are all in place.
+
+**Database today:** two live tables — `Ticket` (incl. `claimedBy`, `isRead`, `status`, and the unused
+`classification` columns) and `TicketReply` (incl. `sentBy`, plus unused `draftUsed` / `draftEdited` feedback
+flags). No Draft, KbChunk, or vector tables — those are Phase 4.
 
 ---
 
@@ -249,7 +313,8 @@ OUTBOUND  (agent clicks Send)
 
 ```
 Phase 2:  every route above gains a Firebase Auth session check; replies/claims record the user
-Phase 3:  step 4 also calls Gemini → store {classification, confidence}; queue gains category filters
+Phase 3:  Sync pushes each new ticket to an n8n webhook (fire-and-forget); n8n classifies (Gemini, EU key)
+          and posts {label, confidence, reasoning} back to /api/internal/tickets; queue gains category filters
 Phase 4:  after classify → embed ticket → vector-search KB → Gemini draft + citations, shown on open
           KB stays current via a Notion sync job (schedule + page-update webhook)
 Phase 5:  open a conversation → GET /api/contact?email=… → lib/hubspot.ts → HubSpot (search
@@ -286,8 +351,12 @@ Phase 2 adds the auth gate in front of the routes, not on the operations themsel
 
 | Operation | Type | Purpose |
 |---|---|---|
-| `setClassification(id, label, confidence)` | mutation | Written by the classifier on ingest; also the manual re-classify path |
-| `listTickets(… , classification?)` | query | Category filter / Legal view |
+| `UpdateClassification(id, label, confidence, reasoning, source)` | mutation | Written when n8n's `classify` callback lands (`source: "ai"`) and on the manual re-classify path (`source: "manual"`, which wins). Already exists — extended with `reasoning` + `source` |
+| `listTickets(… , classification?)` | query | Category filter / Legal view (a plain filter, no access control) |
+
+> **Not a Data Connect operation:** the classifier itself lives in **n8n**, not the app. The app↔n8n seam is two
+> HTTP hops (Sync pushes `{ticketId, subject, bodyText, senderEmail}` to the n8n webhook; n8n posts
+> `{action:"classify", …}` back to `/api/internal/tickets`), not a database operation.
 
 ### Phase 4 additions
 
@@ -310,96 +379,159 @@ unclaimed) returning rows-changed. The route reads `count === 0` as "already cla
 Dependencies are real. Each milestone lists its prerequisite and a concrete "done when" check tied to a PRD
 acceptance criterion.
 
-### Phase 0 — Foundation / walking skeleton (must-have, before Phase 1 feature work)
+### Phase 0 — Foundation / walking skeleton ✅ done
 
 No user-facing feature — this stands up the rails Phases 1–5 fill in. Milestones mirror the PRD's Phase 0
 requirement blocks.
 
-**P0-M1 — Firebase project & environment** *(prereq: Open Q#4 region)*
+**P0-M1 — Firebase project & environment** ✅ *(prereq: Open Q#4 region)*
 - Create/confirm the Firebase project; choose the Cloud SQL region (EU — europe-west1/3 — pending Q#4). Pin Node 22
   (`.nvmrc`); define the env vars + `.secrets/` layout (OAuth client config + mailbox token; never committed).
 - **Done when:** a teammate can clone the repo and, per the README, run the app locally against the emulator.
 
-**P0-M2 — Database provisioning & schema deploy** *(prereq: P0-M1)*
+**P0-M2 — Database provisioning & schema deploy** ✅ *(prereq: P0-M1)*
 - Stand up Data Connect (Cloud SQL Postgres) + the local PGlite emulator. Author `dataconnect/schema/schema.gql`
   with the **Phase 1 fields only** (Ticket, TicketReply) + the **unique constraint on `Ticket.gmailThreadId`**
   (AD-8); `firebase deploy --only dataconnect`.
 - **Done when:** the Phase 1 tables exist in both the emulator and the deployed database.
 
-**P0-M3 — Data access layer (operations + SDK)** *(prereq: P0-M2)*
+**P0-M3 — Data access layer (operations + SDK)** ✅ *(prereq: P0-M2)*
 - Define the Phase 1 operations from §3 (`listTickets`, `getTicket`, `upsertTicketFromEmail`, `setTicketRead`,
   `setTicketStatus`, `addReply`); regenerate the type-safe SDK in `src/dataconnect-generated/`. Point the inbox at
   Data Connect instead of a live Gmail read (the AD-2 server-mediated path) + add TanStack Query.
 - **Done when:** the inbox renders from the database, not from a live Gmail read.
 
-**P0-M4 — Deploy pipeline (CI/CD)** *(prereq: P0-M1)*
+**P0-M4 — Deploy pipeline (CI/CD)** ✅ *(prereq: P0-M1)* — App Hosting configured (`apphosting.yaml`, `firebase.json`, `.firebaserc`).
 - Configure Firebase App Hosting (Cloud Run) to build + deploy on push, including Data Connect schema changes.
 - **Done when:** a push to the main branch produces a live, updated deployment.
 
-**P0-M5 — Walking skeleton** *(prereq: P0-M3, P0-M4)*
+**P0-M5 — Walking skeleton** ✅ *(prereq: P0-M3, P0-M4)* — superseded: the inbox now renders real synced tickets from the DB, which proves the same browser → API → Data Connect path.
 - Seed one test ticket (by hand or a seed script); confirm it renders in the deployed UI — no ingestion, no sending
   yet. Proves browser → API → Data Connect end to end.
 - **Done when:** a test ticket in the database is visible in the deployed app.
 
-### Phase 1 — Classic inbox (first usable product, built on Phase 0)
+### Phase 1 — Classic inbox (first usable product, built on Phase 0) ✅ effectively done (1 gap: automatic ingestion)
 
-**P1-M1 — Ingestion** *(prereq: Phase 0 complete; widen Gmail OAuth scope, AD-5)*
-- Re-run `npm run authorize` with the **send-capable scope** so the same token can later reply.
-- Build `/api/ingest` (secret-protected): `lib/gmail.ts` reads new messages → `upsertTicketFromEmail` (idempotent).
-- Wire Cloud Scheduler (prod) / an `npm run ingest` trigger (local) at ~60 s.
-- **Done when:** a test email becomes a ticket in the DB within 60 s; sending the same email twice does not create a
-  second ticket (PRD Ingestion acceptance + idempotency).
+**P1-M1 — Ingestion** 🚧 *(prereq: Phase 0 complete; widen Gmail OAuth scope, AD-5)*
+- ✅ Send-capable scope granted — `npm run authorize` requests `gmail.readonly` + `gmail.send`.
+- ✅ Idempotent upsert keyed on `gmailThreadId` is built — but it lives behind a **manual `POST /api/tickets/sync`**
+  (a human clicks "Sync"), **not** the planned secret-protected `/api/ingest`.
+- ⬜ **Gap:** no `/api/ingest` route and **no Cloud Scheduler** — ingestion is not yet automatic. A secret-gated
+  `/api/internal/tickets` doorway exists for a future automation (e.g. n8n) to POST into, but nothing drives it on a
+  schedule. The UI does re-poll every ~60 s while open, but it only shows what's already been synced.
+- **Done when:** *(still open for the automatic path)* a test email becomes a ticket in the DB within 60 s **without a
+  human clicking Sync**. Idempotency itself ✅ verified (same email twice → one ticket).
 
-**P1-M2 — Queue UI from the DB** *(prereq: P1-M1)*
+**P1-M2 — Queue UI from the DB** ✅ *(prereq: P1-M1)*
 - Build out the full queue on the (already DB-backed, from Phase 0) inbox via `listTickets`.
 - Row = sender, subject, received time, status, read/unread indicator.
 - Sorting (newest/oldest) + filtering (status: open/resolved/all; read: unread-only/all); poll ~12 s (AD-4).
 - **Done when:** all ingested tickets appear; changing sort/filter reorders/narrows the list correctly (PRD Queue +
   Sorting acceptance).
 
-**P1-M3 — Ticket detail + read/unread + resolve** *(prereq: P1-M2)*
-- `/tickets/[id]`: `getTicket` for status + `lib/gmail.ts` live thread for the full conversation (AD-2 corollary).
+**P1-M3 — Ticket detail + read/unread + resolve** ✅ *(prereq: P1-M2)* — built as a **single-screen** thread pane, not a separate `/tickets/[id]` route.
+- ✅ `getTicket` for status + `lib/gmail.ts` live thread (via `/api/thread`) for the full conversation (AD-2 corollary).
 - Opening marks read (`setTicketRead`); manual toggle back to unread.
 - Mark resolved / re-open (`setTicketStatus`).
 - **Done when:** opening an unread ticket flips it to read; resolving removes it from the default open view and it
   reappears under the resolved filter (PRD Read/Unread + Mark Resolved acceptance).
 
-**P1-M4 — Reply in-thread** *(prereq: P1-M1 send scope, P1-M3)*
+**P1-M4 — Reply in-thread** ✅ *(prereq: P1-M1 send scope, P1-M3)* — `/api/reply` + `lib/gmail.sendReplyInThread` (sets In-Reply-To/References) + records the reply with `sentBy`.
 - Extend `lib/gmail.ts` with a send-in-thread function; build `/api/reply` → send + `addReply`.
 - Reply box on the detail view; on success the live thread shows the new reply.
 - **Done when:** a sent reply lands in the customer inbox + the mailbox Sent folder within 30 s and shows in the
   ticket thread (PRD Reply acceptance).
 
-**P1-M5 — E2E + internal soft launch** *(prereq: P1-M1…M4)*
-- Full happy path against development@: email in → ticket → open (read) → reply → resolve.
-- gstack `/qa` pass over inbox/detail/reply.
-- **Done when:** the E2E path passes end to end; team starts using it internally (no login yet).
+**P1-M5 — E2E + internal soft launch** 🚧 *(prereq: P1-M1…M4)*
+- Full happy path against development@: email in → ticket → open (read) → reply → resolve. **All steps exist**; the
+  only manual step is clicking "Sync" to pull mail in (see P1-M1 gap).
+- ⬜ A formal gstack `/qa` pass and a timed E2E run against the SLAs aren't recorded yet.
+- **Note:** the team **does** log in (auth shipped early), so this is no longer "no login yet."
 
-### Phase 2 — Team login *(prereq: Phase 1 shipped; Open Q#5 legal reviewers only matters in P3)*
+### Phase 2 — Team login ✅ done early (shipped alongside Phase 1)
 
-**P2-M1 — Auth gate.** Firebase Auth + Google OAuth, `@instaclause.com` restriction (`hd` + server-side check,
-AD-6). Wrap all AD-2 routes/SSR loads. **Done when:** a non-@instaclause.com account is rejected; an @instaclause.com
-account gets in (PRD Auth acceptance).
+> Built ahead of schedule — the app has been logged-in and claimable from the start, so this never ran as a
+> separate phase.
 
-**P2-M2 — Attribution + claim.** `sentBy` on replies; `claimTicket` CAS (AD-7) + claimed state in the UI with the
-409 "already claimed" handling. **Done when:** two signed-in agents converge within a poll interval and cannot
-double-send (PRD claim acceptance) — verified with a concurrent-claim unit test + two-browser QA.
+**P2-M1 — Auth gate.** ✅ Firebase Auth + Google OAuth, `@instaclause.com` restriction enforced **server-side** in
+`lib/auth.ts` (`getSessionUser` + `emailAllowed`), via a `__session` cookie, on every page and API route. Login page
+at `app/login`. **Done when:** a non-@instaclause.com account is rejected; an @instaclause.com account gets in — ✅ met.
 
-### Phase 3 — AI classification *(prereq: Phase 2; Open Q#5 legal reviewers, Q#6 50-email test set)*
+**P2-M2 — Attribution + claim.** ✅ `sentBy` recorded on replies; `claimTicket` implemented as a true compare-and-set
+(`ticket_updateMany` filtered on `status: "open"`, returns affected count) (AD-7); `claimedBy` stores the agent's
+email. **Done when:** two signed-in agents cannot double-claim — ✅ the CAS guarantees it. ⬜ A formal concurrent-claim
+unit test + two-browser QA aren't recorded yet.
 
-**P3-M1 — Classify on ingest.** In `/api/ingest`, after upsert, call Gemini (`gemini-2.0-flash`) with the Appendix
-prompt + a structured-output check enforcing `{label, confidence, reasoning}`; validate `label ∈ {product_support,
-legal, spam, other}`, clamp confidence; `setClassification`. **Done when:** new tickets carry a label + confidence.
+### Phase 3 — AI classification ⬜ not started *(prereq: Phase 2)*
 
-**P3-M2 — Category views + re-classify.** Add the `classification` filter (incl. a Legal view; legal-reviewer
-visibility per Q#5); manual re-classify (manual label wins). **Done when:** the Legal view shows only legal tickets;
-a manual change sticks.
+> 🔁 **Refined 2026-06-06 — the classifier moved to n8n.** The original plan called Gemini *inside the app* on a
+> `/api/ingest` route. The refined approach (decided with the product owner) puts the classifier in an **n8n
+> workflow** the PM owns and edits — a visual, low-code tool — and the app merely hands tickets to it and receives
+> labels back. This reverses the earlier "no n8n in Phases 1–3" stance, deliberately, for editability. **The app
+> never holds the Gemini key** — n8n does (an EU-residency Gemini credential, which clears the AI data-residency
+> concern flagged in §6).
+>
+> **Open Questions resolved:** Q#5 (legal reviewers) → **Legal is a plain filter any signed-in agent can click**, no
+> per-account access control. Q#6 (50-email test set) → **the formal eval harness is deferred** (see "Deferred"
+> below); we tune the prompt by inspecting misses, not against a frozen graded set, for now.
+>
+> **Labels: four bins** — `product_support`, `legal`, `spam`, `other`. The `Ticket.classification` column is free
+> text, so this is a values/comment change, not a migration. The existing `UpdateClassification` mutation is
+> extended (reasoning + source); nothing writes to these columns today.
 
-**P3-M3 — Accuracy validation.** `eval/` harness over the 50 labeled emails (Q#6) → accuracy + 3×... confusion
-matrix + every miss with the model's reasoning; tune prompt/threshold if short; re-runnable in CI. **Done when:**
-≥90% on the frozen test set (PRD Classification acceptance).
+**Architecture — app pushes, n8n calls back (fire-and-forget):**
 
-### Phase 4 — AI drafts + knowledge base *(prereq: Phase 3; Open Q#7 Notion KB)*
+```
+ click Sync → /api/tickets/sync upserts new tickets, then for each NEW one fires (does NOT wait):
+     POST → N8N_CLASSIFY_WEBHOOK_URL  { ticketId, subject, bodyText, senderEmail }
+ Sync returns fast. n8n (Docker locally / n8n Cloud in prod) runs: webhook → Gemini (EU key, PM's prompt)
+   → { label, confidence, reasoning } → POST back to the EXISTING doorway:
+     POST /api/internal/tickets  (x-internal-secret)  { action: "classify", ticketId, label, confidence, reasoning }
+ App validates label ∈ enum, clamps confidence, writes via setClassification — UNLESS a human already
+ set the label (classificationSource = "manual" → skip; manual always wins). Inbox auto-refresh shows it.
+```
+
+**Why this shape:** Sync never hangs or breaks if n8n is slow/down (a flaky classifier just leaves a ticket
+temporarily unlabeled). The callback reuses the secret-gated `/api/internal/tickets` doorway that already exists for
+automation (it currently handles `create` + `claim`; we add a `classify` action).
+
+**P3-M1 — Schema + operations.** Keep `classification` as the 4-bin label; add **`classificationReasoning: String`**
+(the AI's one-line "why") and **`classificationSource: String`** (`"ai"` | `"manual"` — so backfill and every future
+Sync skip human-relabeled tickets). Extend `UpdateClassification` to write reasoning + source; regenerate the SDK.
+**Done when:** the new columns exist in the emulator + deployed DB.
+
+**P3-M2 — `classify` action on the internal doorway.** Add `{ action: "classify", ticketId, label, confidence,
+reasoning }` to `app/api/internal/tickets/route.ts`: validate `label ∈ {product_support, legal, spam, other}`, clamp
+confidence to [0,1], then `setClassification` **only if `classificationSource !== "manual"`**. Add the
+`setClassification` helper in `lib/tickets.ts` and surface `classification`/`confidence`/`reasoning` in the
+`Conversation` mapping. **Done when:** POSTing a fake label to the doorway labels a ticket; a manually-set ticket is
+left untouched.
+
+**P3-M3 — n8n workflow** *(owned by the PM)*. Webhook trigger → Gemini AI node (EU key, the PM's prompt, structured
+`{label, confidence, reasoning}` output) → HTTP node POSTs the result back to `/api/internal/tickets` with the
+`x-internal-secret` header. **Done when:** a ticket pushed to the webhook comes back labeled end-to-end.
+
+**P3-M4 — Sync pushes new tickets.** In `app/api/tickets/sync/route.ts`, after a *new* ticket is upserted, fire a
+fire-and-forget POST to `N8N_CLASSIFY_WEBHOOK_URL` with `{ ticketId, subject, bodyText, senderEmail }`. Failures log
+and are swallowed (ticket stays unlabeled). **Done when:** clicking Sync labels new mail within seconds.
+
+**P3-M5 — Inbox: filters + display + re-classify.** Add filter tabs **[All] [Product] [Legal] [Spam] [Other]** (a
+plain filter, visible to everyone — Q#5); show the confidence score + reasoning on the ticket; add a re-classify
+**dropdown** that calls `UpdateClassification` with `source = "manual"` (manual wins). **Done when:** the Legal tab
+shows only legal tickets, and a manual re-label sticks across a re-sync.
+
+**P3-M6 — One-time backfill.** A one-off script/button that pushes every existing unlabeled (`classification IS
+NULL`) ticket through the same webhook path. **Done when:** pre-Phase-3 tickets get labeled; manually-labeled ones
+are untouched.
+
+**Deferred from Phase 3 (explicit, by product decision):** the `eval/` accuracy harness + frozen 50-email test set
+(the ≥90% gate is *not* enforced now — revisit when a labeled set exists); automatic ingestion (Sync stays manual —
+n8n does classification only); legal-only access control (Legal is just a filter); spam auto-archive.
+
+### Phase 4 — AI drafts + knowledge base ⬜ not started *(prereq: Phase 3; Open Q#7 Notion KB)*
+
+> Nothing built. The `TicketReply.draftUsed` / `draftEdited` feedback flags exist (always `false` today) but there is
+> no Draft table, no `KbChunk` / vector table, and no RAG pipeline yet.
 
 **P4-M1 — KB sync.** Notion → fetch changed pages → chunk (~500–800 tokens, ~10% overlap, carry page id/title/url) →
 embed (OpenAI `text-embedding-3-small`) → `deleteChunksByPage` + `insertKbChunks` (AD-8). Schedule ~15 min + Notion
@@ -413,7 +545,10 @@ still sends. **Done when:** every non-spam ticket has a non-empty draft on open 
 **P4-M3 — Feedback loop.** Capture used-as-is / edited / discarded (diff sent body vs. stored draft); admin review of
 good answers; KB-gap surfacing. **Done when:** feedback signal recorded per send; admin can flag good answers.
 
-### Phase 5 — HubSpot contact enrichment *(prereq: Phase 1 inbox only; Open Q#8 HubSpot token)*
+### Phase 5 — HubSpot contact enrichment ⬜ not started *(prereq: Phase 1 inbox only; Open Q#8 HubSpot token)*
+
+> Nothing built — no `lib/hubspot.ts`, no `/api/contact` route. The contact panel currently shows Gmail-derived data
+> only. Can still slot in any time (it depends only on the Phase 1 inbox, which is done).
 
 Full step-level plan in [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md). Two milestones:
 
@@ -481,9 +616,15 @@ HubSpot" (PRD Phase 5 acceptance).
 - OAuth `hd=instaclause.com` **and** a server-side `email.endsWith('@instaclause.com')` assertion on every route/SSR
   load (client hint is spoofable). Session via Firebase Auth SDK. Then layer attribution + claim (AD-7) on top.
 
-### 5.4 Phase 3 — classification
-- Gemini `gemini-2.0-flash` call inside ingest with the Appendix prompt + structured-output enforcement; treat model
-  output as untrusted (validate against the enum, clamp confidence). Manual re-classify overrides the AI label.
+### 5.4 Phase 3 — classification (n8n)
+- **Classifier lives in n8n** (Docker locally, n8n Cloud in prod), not the app — owned/edited by the PM, holding an
+  EU-residency Gemini credential. The app↔n8n seam: Sync fires `{ticketId, subject, bodyText, senderEmail}` to
+  `N8N_CLASSIFY_WEBHOOK_URL` (fire-and-forget — Sync never waits); n8n runs Gemini with the PM's prompt and structured
+  `{label, confidence, reasoning}` output, then POSTs `{action:"classify", …}` back to the secret-gated
+  `/api/internal/tickets`.
+- **The app still treats the label as untrusted:** the `classify` handler validates `label` against the 4-bin enum
+  and clamps confidence to [0,1] before writing. Manual re-classify (`classificationSource = "manual"`) overrides the
+  AI label and is never overwritten by a later Sync/backfill.
 
 ### 5.5 Phase 4 — KB sync + RAG (build-vs-n8n decision)
 - **KB sync:** chunk + embed Notion pages → `KbChunk` (pgvector); upsert-by-page (AD-8). Embedding model **must
@@ -512,15 +653,21 @@ HubSpot" (PRD Phase 5 acceptance).
   secrets only — never in the client bundle.
 - **Phase 2 (login):** domain restriction as defense-in-depth — OAuth `hd` hint *and* an authoritative server-side
   email-domain check on every route/SSR load (AD-6). This is the PRD Auth acceptance gate.
-- **Phase 3–4 (AI):** treat LLM output as untrusted — validate classification JSON against the enum; **never** let
-  draft text trigger a send (human-in-the-loop is the control, PRD Goal #4). Note Gemini/OpenAI calls leave the EU
-  unless EU endpoints are configured — flag for legal before Phase 3/4 go-live (Open Q#4 residency).
+- **Phase 3 (classification via n8n):** the Gemini credential lives **in n8n, not the app** — and is an
+  **EU-residency** key, which resolves the AI data-residency concern for classification. The app↔n8n hops are both
+  secret-gated (n8n's webhook auth outbound; the existing `x-internal-secret` on the `/api/internal/tickets`
+  callback). Still treat the label as **untrusted input**: the `classify` handler validates against the 4-bin enum
+  and clamps confidence before writing.
+- **Phase 4 (AI drafts):** treat LLM output as untrusted; **never** let draft text trigger a send (human-in-the-loop
+  is the control, PRD Goal #4). Note Gemini/OpenAI draft + embedding calls leave the EU unless EU endpoints are
+  configured — flag for legal before Phase 4 go-live (Open Q#4 residency).
 - **Phase 5 (HubSpot):** the `HUBSPOT_TOKEN` lives only on the server (`.env.local`, gitignored — same pattern as
   the ingest secret); the browser only ever receives the handful of mapped display fields, never the token. Read
   scopes only. Note HubSpot is a US CRM — contact lookups leave the EU; flag for legal alongside the AI residency
   note (Open Q#4).
 - **Secrets inventory (grows by phase):** Gmail OAuth + ingest secret (P1) → Firebase Auth config + service account
-  (P1/P2) → Gemini key (P3) → OpenAI key + Notion token (P4) → HubSpot Private App token (P5).
+  (P1/P2) → `N8N_CLASSIFY_WEBHOOK_URL` in the app + the EU Gemini key held **inside n8n** (P3) → OpenAI key + Notion
+  token (P4) → HubSpot Private App token (P5).
 
 ---
 
@@ -562,8 +709,10 @@ HubSpot" (PRD Phase 5 acceptance).
 | **Polling latency >60 s** (AD-3) | 1 | Misses Ingestion SLA | Measure; escalate to `watch()`+Pub/Sub only if needed |
 | **No realtime push** (AD-4) | 1–2 | Agents briefly see a stale queue | Poll + (P2) authoritative claim CAS; fine at this volume |
 | **Send identity (shared vs per-agent)** (Open Q#2) | 2 | Reworks send path | Default shared mailbox (AD-5); per-agent rides on P2 auth if wanted |
-| **No labeled test set** (Open Q#6) | 3 | Can't verify 90% accuracy | Build it before Phase 3; freeze before P3-M3 |
-| **LLM output untrusted** | 3–4 | Bad label / hallucinated reply | Validate enum; human-in-the-loop on every send |
+| **No labeled test set** (Open Q#6) | 3 | Can't *prove* 90% accuracy | **Eval harness deferred** by decision; tune prompt by inspecting misses. Build the frozen set + ≥90% gate when one exists |
+| **n8n unavailable / slow** | 3 | Tickets arrive unlabeled | Fire-and-forget push (Sync never blocks); unlabeled tickets still show under "All"; backfill re-pushes |
+| **n8n webhook URL / callback secret misconfig** | 3 | Labels silently never land | `N8N_CLASSIFY_WEBHOOK_URL` + `x-internal-secret` set per env (local Docker vs n8n Cloud); log push + callback failures |
+| **LLM output untrusted** | 3–4 | Bad label / hallucinated reply | Validate enum + clamp confidence on the `classify` callback; human-in-the-loop on every send |
 | **No KB docs / Notion DB** (Open Q#7) | 4 | RAG retrieves nothing | Seed a minimum KB before P4-M2 |
 | **Embedding model drift** (§5.5) | 4 | Garbage retrieval | One shared embedding config across sync + ticket-embed |
 | **No HubSpot token** (Open Q#8) | 5 | Can't build enrichment | The one external dependency; mint the Private App token on Day 1 of Phase 5 |
@@ -588,7 +737,7 @@ HubSpot" (PRD Phase 5 acceptance).
 | Sent reply in customer inbox + Sent folder ≤30 s | 1 | P1-M4 | E2E timing in P1-M5 |
 | Non-@instaclause.com account cannot access | 2 | P2-M1 | Auth rejection test |
 | Two agents see same state; claim prevents double-send | 2 | P2-M2 (CAS) | Concurrent-claim test + two-browser QA |
-| ≥90% classification accuracy on 50 emails | 3 | P3-M1/M3 | Eval harness (§7) |
+| ≥90% classification accuracy on 50 emails | 3 | *deferred* | Eval harness (§7) deferred by decision; no frozen test set yet — re-enable when one exists |
 | Every non-spam ticket has a non-empty draft on open | 4 | P4-M2 | E2E + spot check |
 | Notion edit reflected in drafts ≤15 min | 4 | P4-M1 | KB sync timing test |
 | Sender in HubSpot → panel filled (company/phone/role/location) | 5 | P5-M2 | Open a known contact's conversation |
@@ -596,18 +745,29 @@ HubSpot" (PRD Phase 5 acceptance).
 
 ---
 
-## 10. Immediate next actions (to start Phase 0 → Phase 1)
+## 10. Immediate next actions
 
-1. **Decide the EU region** (Open Q#4) **before** provisioning Data Connect — it's the first Phase 0 step and the
-   hardest to change later.
-2. **Phase 0 (P0-M1…M5):** stand up the Firebase project + region, provision Data Connect and deploy the
-   Ticket/TicketReply schema, define the core operations + regenerate the SDK, get the deploy pipeline live, and
-   verify the walking skeleton (a seed ticket round-trips DB → deployed UI).
-3. **Confirm Gmail admin approval** (Open Q#1) and that we can **widen the OAuth scope to send** (AD-5) — the one
-   thing that can block both ingestion and replies once Phase 1 starts.
-4. Then walk P1-M1 → P1-M5 in order; ingestion (P1-M1) is the Phase 1 critical path — everything else reads what it
-   writes.
+> ⚠️ **Updated 2026-06-06.** Phase 0, Phase 1 (bar one gap), and Phase 2 are done — see §0.5. The original
+> "stand up Phase 0 → Phase 1" actions below are kept for history but are **complete**. The live to-do list is now:
 
-> Phases 2–5 stay at this planning depth until Phase 1 ships; tighten each one's milestones when you start it.
-> (Phase 5 already has step-level detail in [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md) and can
-> slot in any time after Phase 1.)
+**Now:**
+
+1. **Close the Phase 1 ingestion gap (P1-M1):** make ingestion automatic. Either (a) add the secret-protected
+   `/api/ingest` route + a Cloud Scheduler job at ~60 s as originally planned, or (b) wire the existing
+   `/api/internal/tickets` doorway to whatever automation will drive it. Today a human must click **Sync**.
+2. **Record the Phase 1 / Phase 2 verification that's missing:** a timed E2E run against the 60 s / 30 s SLAs, a
+   gstack `/qa` pass, and a concurrent-claim test (two agents → one wins, one gets 409).
+3. **Phase 3 (AI classification) is the chosen next phase** and has been refined (see §4): an **n8n-based**
+   classifier, four labels, Legal-as-a-filter, eval harness deferred. Build order is P3-M1 (schema) → P3-M2
+   (`classify` doorway) → P3-M3 (n8n workflow, PM-owned) → P3-M4 (Sync push) → P3-M5 (inbox filters + re-classify) →
+   P3-M6 (backfill). *(Phase 5 HubSpot remains the cheapest standalone alternative if priorities shift.)*
+
+**Original (historical — done):**
+
+1. ~~Decide the EU region (Open Q#4) before provisioning Data Connect.~~
+2. ~~Phase 0 (P0-M1…M5): Firebase project + region, Data Connect + schema, operations + SDK, deploy pipeline, walking skeleton.~~
+3. ~~Confirm Gmail admin approval (Open Q#1) and widen the OAuth scope to send (AD-5).~~
+4. ~~Walk P1-M1 → P1-M5 in order.~~
+
+> Phase 5 has step-level detail in [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md) and can slot in any
+> time. Tighten Phase 3/4 milestones when you start them.

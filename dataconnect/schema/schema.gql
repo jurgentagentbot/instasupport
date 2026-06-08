@@ -14,8 +14,10 @@ type Ticket @table {
   receivedAt: Timestamp!
   status: String!          # e.g., "open", "claimed", "resolved", "archived"
   isRead: Boolean! @default(expr: "false")   # Phase 1: unread until an agent opens it
-  classification: String   # e.g., "product_support", "legal", "spam_or_other"
+  classification: String   # one of: "product_support", "legal", "spam", "other"
   classificationConfidence: Float
+  classificationReasoning: String   # the classifier's one-line "why" (from n8n)
+  classificationSource: String      # "ai" (set by the n8n classifier) or "manual" (a human re-classified; manual wins and is never overwritten)
   claimedBy: String        # email of the agent who claimed it (nullable, human-readable)
   createdAt: Timestamp! @default(expr: "request.time")
 }

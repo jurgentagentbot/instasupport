@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import Icon from './Icon';
 
 /** The rail filters that are wired to real data. */
@@ -19,8 +20,7 @@ export const VIEW_LABEL: Record<RailView, string> = {
  *
  * Wired items (My Inbox, All conversations, Unattended, Email) actually filter
  * the conversation list and show live counts. Items that have no real backing
- * data yet (Mentions, Teams, other channels) are shown but dimmed and inert —
- * nothing is faked.
+ * data yet (Mentions) are shown but dimmed and inert — nothing is faked.
  */
 // First letters of up to two words, e.g. "Nina Dewael" → "ND", "jane" → "J".
 function initials(name: string): string {
@@ -60,10 +60,6 @@ export default function LeftRail({
           <Icon name={collapsed ? 'chevron_right' : 'chevron_left'} />
         </button>
       </div>
-      <div className="rail__search">
-        <Icon name="search" />
-        <input type="text" placeholder="Search conversations" />
-      </div>
       <nav className="rail__nav">
         <div
           className={`navitem ${view === 'inbox' ? 'is-active' : ''}`}
@@ -97,17 +93,6 @@ export default function LeftRail({
           <span className="count">{counts.unattended}</span>
         </div>
 
-        <div className="rail__group-label">Teams</div>
-        <div className="navitem is-soon" title="Teams aren’t connected yet — emails carry no team tag.">
-          <Icon name="groups" /> Onboarding
-        </div>
-        <div className="navitem is-soon" title="Teams aren’t connected yet — emails carry no team tag.">
-          <Icon name="groups" /> Signatures
-        </div>
-        <div className="navitem is-soon" title="Teams aren’t connected yet — emails carry no team tag.">
-          <Icon name="groups" /> Billing
-        </div>
-
         <div className="rail__group-label">Channels</div>
         <div
           className={`navitem ${view === 'email' ? 'is-active' : ''}`}
@@ -115,12 +100,20 @@ export default function LeftRail({
         >
           <Icon name="mail" /> Email <span className="count">{counts.email}</span>
         </div>
-        <div className="navitem is-soon" title="Only email is connected today.">
-          <Icon name="chat_bubble" /> Live chat
+
+        {/* Placeholder destinations — dummy text only, not wired up yet. */}
+        <div className="navitem is-soon" title="Coming soon">
+          <Icon name="person_outline" /> Contacts
         </div>
-        <div className="navitem is-soon" title="Only email is connected today.">
-          <Icon name="sync" /> AdminPulse
+        <div className="navitem is-soon" title="Coming soon">
+          <Icon name="bar_chart" /> Reports
         </div>
+        <div className="navitem is-soon" title="Coming soon">
+          <Icon name="menu_book" /> Help Center
+        </div>
+        <Link href="/settings" className="navitem" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <Icon name="settings" /> Settings
+        </Link>
       </nav>
       <div className="rail__user">
         <span

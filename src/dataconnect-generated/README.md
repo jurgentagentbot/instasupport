@@ -119,6 +119,8 @@ export interface ListTicketsData {
     isRead: boolean;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
   } & Ticket_Key)[];
@@ -231,6 +233,8 @@ export interface GetTicketData {
     status: string;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
     replies: ({
@@ -611,6 +615,8 @@ export interface UpdateClassificationVariables {
   id: UUIDString;
   classification: string;
   classificationConfidence: number;
+  classificationReasoning?: string | null;
+  classificationSource: string;
 }
 ```
 ### Return Type
@@ -633,13 +639,15 @@ const updateClassificationVars: UpdateClassificationVariables = {
   id: ..., 
   classification: ..., 
   classificationConfidence: ..., 
+  classificationReasoning: ..., // optional
+  classificationSource: ..., 
 };
 
 // Call the `updateClassification()` function to execute the mutation.
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await updateClassification(updateClassificationVars);
 // Variables can be defined inline as well.
-const { data } = await updateClassification({ id: ..., classification: ..., classificationConfidence: ..., });
+const { data } = await updateClassification({ id: ..., classification: ..., classificationConfidence: ..., classificationReasoning: ..., classificationSource: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -665,12 +673,14 @@ const updateClassificationVars: UpdateClassificationVariables = {
   id: ..., 
   classification: ..., 
   classificationConfidence: ..., 
+  classificationReasoning: ..., // optional
+  classificationSource: ..., 
 };
 
 // Call the `updateClassificationRef()` function to get a reference to the mutation.
 const ref = updateClassificationRef(updateClassificationVars);
 // Variables can be defined inline as well.
-const ref = updateClassificationRef({ id: ..., classification: ..., classificationConfidence: ..., });
+const ref = updateClassificationRef({ id: ..., classification: ..., classificationConfidence: ..., classificationReasoning: ..., classificationSource: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);

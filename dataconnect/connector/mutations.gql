@@ -31,17 +31,23 @@ mutation CreateTicket(
   )
 }
 
-# 2. Update the AI classification of a ticket
+# 2. Update the AI classification of a ticket.
+# Used both by the n8n classifier callback (source: "ai") and the manual
+# re-classify path (source: "manual", which wins and is never overwritten).
 mutation UpdateClassification(
   $id: UUID!
   $classification: String!
   $classificationConfidence: Float!
+  $classificationReasoning: String
+  $classificationSource: String!
 ) @auth(level: USER, insecureReason: "Any signed-in support agent can update classification.") {
   ticket_update(
     id: $id
     data: {
       classification: $classification
       classificationConfidence: $classificationConfidence
+      classificationReasoning: $classificationReasoning
+      classificationSource: $classificationSource
     }
   )
 }

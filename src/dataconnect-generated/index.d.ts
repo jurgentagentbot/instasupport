@@ -95,6 +95,8 @@ export interface GetTicketData {
     status: string;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
     replies: ({
@@ -128,6 +130,8 @@ export interface ListTicketsData {
     isRead: boolean;
     classification?: string | null;
     classificationConfidence?: number | null;
+    classificationReasoning?: string | null;
+    classificationSource?: string | null;
     claimedBy?: string | null;
     createdAt: TimestampString;
   } & Ticket_Key)[];
@@ -169,6 +173,8 @@ export interface UpdateClassificationVariables {
   id: UUIDString;
   classification: string;
   classificationConfidence: number;
+  classificationReasoning?: string | null;
+  classificationSource: string;
 }
 
 interface CreateTicketRef {

@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import LeftRail, { RailView, VIEW_LABEL } from './LeftRail';
 import ConversationList, { FilterKey, SortKey, StatusKey } from './ConversationList';
 import Thread, { ComposerMode } from './Thread';
 import DetailsPanel, { DetailsTab } from './DetailsPanel';
+import Icon from './Icon';
 import { Conversation } from '@/lib/mockData';
 import { clientAuth } from '@/lib/firebase-client';
 
@@ -32,8 +34,7 @@ function matchesView(view: RailView, c: Conversation): boolean {
 }
 
 // Build the visible list: pick the view, narrow by read-status filter, then
-// order by date (newest first by default). Shared by the render and by the
-// handlers that keep the open conversation visible.
+// order by date (newest first by default).
 function selectItems(
   data: Conversation[],
   view: RailView,
@@ -68,9 +69,17 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   const [status, setStatus] = useState<StatusKey>('open');
   const [filter, setFilter] = useState<FilterKey>('all');
   const [sort, setSort] = useState<SortKey>('newest');
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [composer, setComposer] = useState<ComposerMode>('reply');
   const [detailsTab, setDetailsTab] = useState<DetailsTab>('contact');
+
+  // Which ticket is open comes from the URL, not local state: "/" → none (we open
+  // the first below), "/tickets/abc" → "abc". This is what makes a ticket
+  // bookmarkable, shareable and refresh-safe. router lets us change the URL when
+  // the user picks a ticket or a filter hides the open one.
+  const router = useRouter();
+  const params = useParams();
+  const activeId = typeof params.id === 'string' ? params.id : null;
+  const openTicket = useCallback((id: string) => router.push(`/tickets/${id}`), [router]);
 
   // Load tickets from the database — the source of truth for the queue. Called
   // on first paint and again after a claim or a sync so the UI reflects the DB.
@@ -163,9 +172,11 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     setData((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   }
 
-  // Opening a ticket selects it and marks it read (if it was unread).
+  // Opening a ticket navigates to its URL (/tickets/<id>) and marks it read (if
+  // it was unread). The URL change is what selects it — activeId is read back
+  // from the URL above.
   function handleSelect(id: string) {
-    setActiveId(id);
+    openTicket(id);
     const conv = data.find((d) => d.id === id);
     if (conv?.unread) {
       patchConv(id, { unread: undefined });
@@ -229,27 +240,17 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     [data, view, status, filter, sort],
   );
 
-  // Changing the view or filter may hide the open conversation — fall back to
-  // the first visible one. If the resulting list is empty we leave the current
-  // conversation open rather than blanking the screen. (Sorting only reorders,
-  // so it can't hide the active conversation.)
-  function ensureActiveVisible(nextItems: Conversation[]) {
-    if (!nextItems.some((d) => d.id === activeId) && nextItems[0]) {
-      setActiveId(nextItems[0].id);
+  // Keep a valid ticket open. Whenever the visible list changes — first load, a
+  // view/filter switch that hides the open ticket, or a deep link to a ticket
+  // that isn't in the current view — fall back to the first visible ticket and
+  // reflect it in the URL. router.replace (not push) so these automatic jumps
+  // don't pile up in the back-button history.
+  useEffect(() => {
+    if (loading || !items.length) return;
+    if (!items.some((d) => d.id === activeId)) {
+      router.replace(`/tickets/${items[0].id}`);
     }
-  }
-  function handleView(next: RailView) {
-    setView(next);
-    ensureActiveVisible(selectItems(data, next, status, filter, sort));
-  }
-  function handleFilter(next: FilterKey) {
-    setFilter(next);
-    ensureActiveVisible(selectItems(data, view, status, next, sort));
-  }
-  function handleStatusFilter(next: StatusKey) {
-    setStatus(next);
-    ensureActiveVisible(selectItems(data, view, next, filter, sort));
-  }
+  }, [loading, items, activeId, router]);
 
   const active = data.find((d) => d.id === activeId) ?? items[0] ?? data[0];
   const activeIdx = active ? data.indexOf(active) : -1;
@@ -280,7 +281,7 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         <LeftRail
           view={view}
           counts={counts}
-          onView={handleView}
+          onView={setView}
           currentUser={currentUser}
           onSignOut={handleSignOut}
         />
@@ -294,7 +295,7 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         <LeftRail
           view={view}
           counts={counts}
-          onView={handleView}
+          onView={setView}
           currentUser={currentUser}
           onSignOut={handleSignOut}
         />
@@ -308,7 +309,7 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         <LeftRail
           view={view}
           counts={counts}
-          onView={handleView}
+          onView={setView}
           currentUser={currentUser}
           onSignOut={handleSignOut}
         />
@@ -330,10 +331,16 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
       <LeftRail
         view={view}
         counts={counts}
-        onView={handleView}
+        onView={setView}
         currentUser={currentUser}
         onSignOut={handleSignOut}
       />
+      <div className="topbar">
+        <div className="topbar__search">
+          <Icon name="search" />
+          <input type="text" placeholder="Search conversations" />
+        </div>
+      </div>
       <ConversationList
         items={items}
         viewLabel={VIEW_LABEL[view]}
@@ -344,8 +351,8 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         sort={sort}
         syncing={syncing}
         onSelect={handleSelect}
-        onStatusFilter={handleStatusFilter}
-        onFilter={handleFilter}
+        onStatusFilter={setStatus}
+        onFilter={setFilter}
         onSort={setSort}
         onSync={handleSync}
       />

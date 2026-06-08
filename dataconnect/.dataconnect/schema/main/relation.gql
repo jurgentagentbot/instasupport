@@ -78,6 +78,24 @@ extend type Ticket {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Ticket.classificationConfidence", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Ticket` table where the `classificationReasoning` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  classificationReasoning_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.classificationReasoning", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Ticket` table where the `classificationSource` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  classificationSource_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.classificationSource", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Ticket` table where the `classification` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   classification_count(
