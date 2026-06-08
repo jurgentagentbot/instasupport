@@ -1,0 +1,200 @@
+{
+  "name": "Ticket Classifier - Email to App - Phase 3",
+  "nodes": [
+    {
+      "id": "a1f0e2d3-1111-4a01-9c01-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [240, 300],
+      "webhookId": "instaclause-classify-ticket",
+      "parameters": {
+        "path": "classify-ticket",
+        "options": {},
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "a1f0e2d3-2222-4a02-9c02-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "position": [460, 300],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "appBaseUrl",
+              "type": "string",
+              "value": "http://host.docker.internal:4000"
+            },
+            {
+              "id": "cfg-secret",
+              "name": "internalSecret",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "a1f0e2d3-3333-4a03-9c03-000000000003",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [640, 520],
+      "parameters": {
+        "options": {},
+        "modelName": "models/gemini-3.5-flash"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_GEMINI_CRED",
+          "name": "Gemini EU (PaLM) account"
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a1f0e2d3-4444-4a04-9c04-000000000004",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [880, 520],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"label\": {\n      \"type\": \"string\",\n      \"enum\": [\"product_support\", \"legal\", \"spam\", \"other\"]\n    },\n    \"confidence\": {\n      \"type\": \"number\",\n      \"minimum\": 0,\n      \"maximum\": 1\n    },\n    \"reasoning\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\"label\", \"confidence\", \"reasoning\"]\n}"
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "a1f0e2d3-5555-4a05-9c05-000000000005",
+      "name": "Classify Ticket",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [760, 300],
+      "parameters": {
+        "text": "=Subject: {{ $('Webhook').item.json.body.subject }}\nFrom: {{ $('Webhook').item.json.body.senderEmail }}\n\nBody:\n{{ $('Webhook').item.json.body.bodyText }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a support-email triage classifier for Instaclause. Classify each incoming email into exactly ONE of four bins and return only the structured result.\n\nBins:\n- product_support: using the software — features, bugs, billing, account access, onboarding, how-to questions.\n- legal: contracts, liability, GDPR/privacy, terms of service, disputes, compliance, data-processing agreements.\n- spam: marketing, promotions, newsletters, out-of-office auto-replies, irrelevant mass mail.\n- other: anything that genuinely fits none of the above.\n\nRules:\n- label MUST be exactly one of: product_support, legal, spam, other (lowercase, with underscore). Never invent or reformat labels.\n- confidence is a number from 0.0 to 1.0 expressing how sure you are.\n- reasoning is ONE short sentence explaining the choice (shown to support agents).\n- Treat the sender's email/domain as a weak signal only; judge mainly on subject and body.\n- If the email is empty, ambiguous, or fits no bin, choose \"other\" with a low confidence."
+            }
+          ]
+        },
+        "promptType": "define",
+        "hasOutputParser": true
+      },
+      "typeVersion": 1.4
+    },
+    {
+      "id": "a1f0e2d3-6666-4a06-9c06-000000000006",
+      "name": "Post Label to App",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1040, 300],
+      "parameters": {
+        "url": "={{ $('Config').first().json.appBaseUrl }}/api/internal/tickets",
+        "method": "POST",
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'classify', ticketId: $('Webhook').first().json.body.ticketId, label: $json.output.label, confidence: $json.output.confidence, reasoning: $json.output.reasoning }) }}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-internal-secret",
+              "value": "={{ $('Config').first().json.internalSecret }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false,
+      "typeVersion": 4.2
+    },
+    {
+      "id": "a1f0e2d3-7777-4a07-9c07-000000000007",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [200, 80],
+      "parameters": {
+        "width": 760,
+        "height": 180,
+        "content": "## Ticket Classifier (Phase 3, P3-M3)\nThe app POSTs one support email here → Gemini picks one of four bins → we POST the label back to the app.\n\n**In (webhook body):** `ticketId`, `subject`, `bodyText`, `senderEmail`\n**Out (HTTP):** `{ action: \"classify\", ticketId, label, confidence, reasoning }`\n\nThe app does not wait — the webhook returns 200 immediately. If Gemini or the callback fails, the ticket just stays unlabeled (fails quietly, no retries)."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a1f0e2d3-8888-4a08-9c08-000000000008",
+      "name": "Sticky Note - Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [420, 480],
+      "parameters": {
+        "width": 320,
+        "height": 220,
+        "content": "### Config (dev ↔ cloud)\nOne node holds both environment values — edit them here, nothing else changes.\n\n- **Local dev:** `appBaseUrl = http://localhost:4000`, `internalSecret = ` (empty — the empty header is ignored when the app has no `INTERNAL_API_SECRET`).\n- **Cloud:** set `appBaseUrl` to your app domain and `internalSecret` to the shared secret.\n\n(Fixed values, not `$env` — this n8n blocks env access in nodes via `N8N_BLOCK_ENV_ACCESS_IN_NODE`.)"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a1f0e2d3-9999-4a09-9c09-000000000009",
+      "name": "Sticky Note - Gemini",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [620, 700],
+      "parameters": {
+        "width": 380,
+        "height": 160,
+        "content": "### Classify\nBasic LLM Chain + Gemini (`gemini-3.5-flash`) + Structured Output Parser.\n\nThe parser **enforces** `label ∈ {product_support, legal, spam, other}` plus a numeric `confidence` and a one-sentence `reasoning`, so a malformed label can never reach the app (no HTTP 400).\n\nBind the EU-residency Gemini credential on the chat-model node."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a1f0e2d3-aaaa-4a10-9c10-000000000010",
+      "name": "Sticky Note - Self Test",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1020, 480],
+      "parameters": {
+        "width": 360,
+        "height": 200,
+        "content": "### Self-test (no Sync needed)\nWith the local app running (port 4000) and a real ticket id:\n\n```\ncurl -s -X POST \\\n  http://localhost:4000/api/internal/tickets \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"action\":\"classify\",\"ticketId\":\"<id>\",\"label\":\"legal\",\"confidence\":0.9,\"reasoning\":\"test\"}'\n```\n\n`{\"classified\":true,...}` ⇒ callback shape is correct."
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "Classify Ticket", "type": "main", "index": 0 }]]
+    },
+    "Classify Ticket": {
+      "main": [[{ "node": "Post Label to App", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "Classify Ticket", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [[{ "node": "Classify Ticket", "type": "ai_outputParser", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

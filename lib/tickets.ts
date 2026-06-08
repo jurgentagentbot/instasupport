@@ -103,7 +103,7 @@ const SET_STATUS = `
 
 const GET_TICKET_BY_ID = `
   query GetTicketById($id: UUID!) {
-    ticket(id: $id) { id gmailThreadId senderEmail subject }
+    ticket(id: $id) { id gmailThreadId senderEmail subject bodyText }
   }`;
 
 // Just the field the "manual wins" guard needs before writing a classification.
@@ -181,25 +181,51 @@ export async function createTicketFromEmail(
   return { ticketId: inserted.ticket_insert.id, created: true };
 }
 
-// Hand a brand-new ticket to the n8n classifier (Phase 3, P3-M4). Fire-and-forget:
-// we never await the result and never let a failure surface — if n8n is slow or
-// down, the ticket just stays unlabeled and Sync still returns fast. n8n posts the
-// label back to /api/internal/tickets (action: "classify") on its own time.
-// Does nothing unless N8N_CLASSIFY_WEBHOOK_URL is set (so local dev without n8n is fine).
-function pushToClassifier(ticketId: string, email: NewTicket): void {
+// POST one ticket's text to the n8n classifier webhook. n8n runs the label and
+// posts the result back to /api/internal/tickets (action: "classify") on its own
+// time — this call only hands off the work. Throws if the webhook isn't configured
+// or n8n rejects the request, so callers can decide whether to surface or swallow.
+async function postToClassifier(payload: {
+  ticketId: string;
+  subject: string;
+  bodyText: string;
+  senderEmail: string;
+}): Promise<void> {
   const url = process.env.N8N_CLASSIFY_WEBHOOK_URL;
-  if (!url) return;
-  fetch(url, {
+  if (!url) throw new Error('N8N_CLASSIFY_WEBHOOK_URL is not set');
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ticketId,
-      subject: email.subject,
-      bodyText: email.bodyText,
-      senderEmail: email.senderEmail,
-    }),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`n8n webhook returned ${res.status}`);
+}
+
+// Fire-and-forget hand-off used by Sync (Phase 3, P3-M4): never awaited, never
+// throws outward — if n8n is slow or down the ticket just stays unlabeled and
+// Sync still returns fast. Does nothing if N8N_CLASSIFY_WEBHOOK_URL is unset.
+function pushToClassifier(ticketId: string, email: NewTicket): void {
+  postToClassifier({
+    ticketId,
+    subject: email.subject,
+    bodyText: email.bodyText,
+    senderEmail: email.senderEmail,
   }).catch((err) => {
     console.error('[n8n classify push] failed:', err instanceof Error ? err.message : err);
+  });
+}
+
+// Manual "Label with AI" button: load the ticket and hand it to n8n, awaiting the
+// hand-off so the route can report success or failure to the user. Unlike the Sync
+// path this is deliberate, so a missing webhook / n8n error is surfaced, not swallowed.
+export async function sendTicketToClassifier(ticketId: string): Promise<void> {
+  const ticket = await getTicketById(ticketId);
+  if (!ticket) throw new Error('ticket not found');
+  await postToClassifier({
+    ticketId: ticket.id,
+    subject: ticket.subject,
+    bodyText: ticket.bodyText,
+    senderEmail: ticket.senderEmail,
   });
 }
 
@@ -275,6 +301,7 @@ export interface TicketBasics {
   gmailThreadId: string;
   senderEmail: string;
   subject: string;
+  bodyText: string;
 }
 
 // The few fields the reply path needs (which thread to reply into, who to).
