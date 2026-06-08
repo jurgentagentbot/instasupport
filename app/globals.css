@@ -37,6 +37,13 @@ body { background: var(--bg-app); color: var(--fg-2); overflow: hidden; }
   font: var(--fw-regular) 14px var(--font-sans); color: var(--fg-1); outline: none; }
 .topbar__search input::placeholder { color: var(--fg-3); }
 .topbar__search input:focus { border-color: var(--primary); }
+.topbar__search input { padding-right: 36px; }
+.topbar__search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center; padding: 4px;
+  border: none; background: none; color: var(--fg-3); cursor: pointer; border-radius: 50%; }
+.topbar__search-clear:hover { color: var(--fg-1); background: var(--bg-hover); }
+.topbar__search-clear .mi { position: static; transform: none; pointer-events: auto;
+  font-size: 16px; }
 
 /* ===== Left rail ===== */
 .rail__top { padding: 18px 16px 6px; display: flex; align-items: center; gap: 10px; }
@@ -362,3 +369,76 @@ body { background: var(--bg-app); color: var(--fg-2); overflow: hidden; }
 .set-empty .mi { font-size: 32px; color: var(--fg-3); }
 .set-empty h2 { font: var(--fw-semibold) 16px var(--font-sans); color: var(--fg-1); margin: 12px 0 6px; }
 .set-empty p { font: var(--fw-regular) 14px var(--font-sans); color: var(--fg-3); margin: 0 auto; max-width: 460px; line-height: 1.5; }
+
+/* ── View toggle (List / Board) in the topbar ──────────────────────────────── */
+.viewtoggle { margin-left: auto; display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--neutral-20); border-radius: var(--radius-pill); }
+.viewtoggle__btn { display: inline-flex; align-items: center; gap: 6px; border: none;
+  background: transparent; color: var(--fg-3); cursor: pointer; border-radius: var(--radius-pill);
+  padding: 6px 14px; font: var(--fw-semibold) 13px var(--font-sans); }
+.viewtoggle__btn .mi { font-size: 16px; }
+.viewtoggle__btn:hover { color: var(--fg-1); }
+.viewtoggle__btn.is-active { background: var(--white); color: var(--fg-1); box-shadow: var(--shadow-1); }
+
+/* ── Pipeline board ────────────────────────────────────────────────────────── */
+/* Board mode collapses the list/thread/details columns into one full-width board. */
+.app--board { grid-template-columns: 244px 1fr; grid-template-areas: "rail topbar" "rail board"; }
+.app--board:has(.rail.is-collapsed) { grid-template-columns: 64px 1fr; }
+.board { grid-area: board; background: var(--bg-app); }
+.board__cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  padding: 20px 24px; height: 100%; overflow: hidden; }
+.bcol { display: flex; flex-direction: column; min-height: 0; background: var(--bg-subtle);
+  border: 1px solid var(--border-2); border-radius: var(--radius-lg);
+  transition: background var(--dur-fast) var(--easing-standard), border-color var(--dur-fast); }
+/* A valid drop target while a card is being dragged. */
+.bcol.is-droptarget { border-color: var(--primary-light); border-style: dashed; }
+/* The valid target currently hovered over. */
+.bcol.is-dragover { background: #ECF3FB; border-color: var(--primary); border-style: solid; }
+.bcard:active { cursor: grabbing; }
+.bcol__head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; }
+.bcol__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); }
+.bcol__head--new .bcol__dot { background: var(--primary-light); }
+.bcol__head--ongoing .bcol__dot { background: var(--green); }
+.bcol__head--blocked .bcol__dot { background: var(--warning); }
+.bcol__head--done .bcol__dot { background: var(--neutral-200); }
+.bcol__title { font: var(--fw-semibold) 14px var(--font-sans); color: var(--fg-1); }
+.bcol__count { margin-left: auto; font: var(--fw-semibold) 12px var(--font-sans); color: var(--fg-3);
+  background: var(--neutral-20); border-radius: var(--radius-pill); padding: 1px 9px; }
+.bcol__cards { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 14px;
+  display: flex; flex-direction: column; gap: 10px; }
+.bcol__empty { padding: 18px 6px; text-align: center; color: var(--fg-3);
+  font: var(--fw-regular) 13px var(--font-sans); }
+.bcard { text-align: left; width: 100%; background: var(--white); border: 1px solid var(--border-1);
+  border-radius: var(--radius-md); padding: 12px; cursor: pointer; display: flex; flex-direction: column;
+  gap: 8px; box-shadow: var(--shadow-1);
+  transition: box-shadow var(--dur-fast) var(--easing-standard), border-color var(--dur-fast); }
+.bcard:hover { box-shadow: var(--shadow-2); }
+.bcard.is-active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.bcard__top { display: flex; align-items: center; gap: 8px; }
+.bcard__name { font: var(--fw-semibold) 14px var(--font-sans); color: var(--fg-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bcard__unread { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary); flex: none; }
+.bcard__preview { font: var(--fw-regular) 13px/1.4 var(--font-sans); color: var(--fg-3);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bcard__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bcard__time { margin-left: auto; display: inline-flex; align-items: center; gap: 3px;
+  font: var(--fw-regular) 12px var(--font-sans); color: var(--fg-3); white-space: nowrap; }
+.bcard__time .mi { font-size: 14px; }
+
+/* Blocked status pill (amber, reusing the warning palette). */
+.openpill--blocked { color: var(--warning-text); background: var(--warning-light); }
+
+/* ── Board slide-over drawer (the open ticket's thread + details) ───────────── */
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 28, 82, 0.28);
+  z-index: 50; display: flex; justify-content: flex-end; }
+.drawer { position: relative; width: min(1080px, 92vw); height: 100vh; display: flex;
+  background: var(--white); box-shadow: var(--shadow-4);
+  animation: drawer-in var(--dur-base) var(--easing-standard); }
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+.drawer .thread { flex: 1; min-width: 0; border-right: 1px solid var(--border-1); }
+.drawer .details { width: 320px; flex: none; }
+.drawer__close { position: absolute; top: 14px; left: -44px; width: 34px; height: 34px;
+  border: none; border-radius: var(--radius-md); background: var(--white); color: var(--fg-2);
+  box-shadow: var(--shadow-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.drawer__close:hover { color: var(--fg-1); }
