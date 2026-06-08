@@ -177,6 +177,42 @@ export interface UpdateClassificationVariables {
   classificationSource: string;
 }
 
+interface ListTicketsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<ListTicketsData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
+  operationName: string;
+}
+export const listTicketsRef: ListTicketsRef;
+
+export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+
+interface GetTicketRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  operationName: string;
+}
+export const getTicketRef: GetTicketRef;
+
+export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+
+interface GetTicketByThreadIdRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  operationName: string;
+}
+export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
+
+export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+
 interface CreateTicketRef {
   /* Allow users to create refs without passing in DataConnect */
   (vars: CreateTicketVariables): MutationRef<CreateTicketData, CreateTicketVariables>;
@@ -272,40 +308,4 @@ export const archiveTicketRef: ArchiveTicketRef;
 
 export function archiveTicket(vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
 export function archiveTicket(dc: DataConnect, vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
-
-interface ListTicketsRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (): QueryRef<ListTicketsData, undefined>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
-  operationName: string;
-}
-export const listTicketsRef: ListTicketsRef;
-
-export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
-export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
-
-interface GetTicketRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
-  operationName: string;
-}
-export const getTicketRef: GetTicketRef;
-
-export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
-export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
-
-interface GetTicketByThreadIdRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-  operationName: string;
-}
-export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
-
-export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
 

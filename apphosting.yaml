@@ -60,6 +60,26 @@ env:
     availability:
       - RUNTIME
 
+  # Shared secret guarding the internal doorway (/api/internal/tickets), which n8n
+  # calls back with classification labels. A REAL secret, so stored in Secret
+  # Manager and referenced by name (like INGEST_SECRET above). Create it once with:
+  #   firebase apphosting:secrets:set INTERNAL_API_SECRET
+  # n8n must send the SAME value in an `x-internal-secret` header — paste it into
+  # the n8n Config node's `internalSecret`. If the two differ, callbacks get a 401.
+  - variable: INTERNAL_API_SECRET
+    secret: INTERNAL_API_SECRET
+    availability:
+      - RUNTIME
+
+  # Where the app pushes each new ticket for AI classification — the n8n Cloud
+  # workflow's PRODUCTION webhook URL (the always-on `/webhook/...`, only live when
+  # the workflow is toggled Active). Just a URL, not a secret, so inlined here.
+  # Replace the placeholder with your n8n Cloud subdomain.
+  - variable: N8N_CLASSIFY_WEBHOOK_URL
+    value: "https://instaclause.app.n8n.cloud/webhook/classify-ticket"
+    availability:
+      - RUNTIME
+
   # Gmail credentials for the mailbox sync. Locally these come from JSON files in
   # .secrets/ (gitignored, written by `npm run authorize`). That folder is never
   # deployed, so in the cloud the same JSON is delivered from Secret Manager.

@@ -86,6 +86,7 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [classifying, setClassifying] = useState(false);
 
   // Which way the queue is shown: the classic scrolling list, or the Pipeline
   // board (a read-only kanban overview). Lives in component state (per session).
@@ -180,6 +181,28 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
       await loadTickets();
     } finally {
       setClaiming(false);
+    }
+  }
+
+  // Manually hand a ticket to the n8n classifier. n8n posts the label back
+  // asynchronously, so we refresh after a short beat to pick it up; if n8n is slow
+  // the label simply lands on a later auto-refresh. A failed hand-off alerts.
+  async function handleClassify(ticketId: string) {
+    setClassifying(true);
+    try {
+      const res = await fetch('/api/tickets/classify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticketId }),
+      });
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({ error: 'request failed' }));
+        alert(`Couldn't send to the classifier: ${error}`);
+        return;
+      }
+      setTimeout(loadTickets, 2000);
+    } finally {
+      setClassifying(false);
     }
   }
 
@@ -398,9 +421,11 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
       idx={activeIdx}
       composer={composer}
       claiming={claiming}
+      classifying={classifying}
       meName={currentUser.name}
       onComposer={setComposer}
       onClaim={handleClaim}
+      onClassify={handleClassify}
       onResolve={(id) => handleStatusChange(id, 'resolved')}
       onReopen={(id) => handleStatusChange(id, 'open')}
       onBlockToggle={(id, next) => handleStatusChange(id, next)}

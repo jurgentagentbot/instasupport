@@ -39,9 +39,11 @@ export default function Thread({
   idx,
   composer,
   claiming,
+  classifying,
   meName,
   onComposer,
   onClaim,
+  onClassify,
   onResolve,
   onReopen,
   onBlockToggle,
@@ -52,9 +54,11 @@ export default function Thread({
   idx: number;
   composer: ComposerMode;
   claiming: boolean;
+  classifying: boolean;
   meName: string;
   onComposer: (m: ComposerMode) => void;
   onClaim: (ticketId: string) => void;
+  onClassify: (ticketId: string) => void;
   onResolve: (ticketId: string) => void;
   onReopen: (ticketId: string) => void;
   onBlockToggle: (ticketId: string, next: 'blocked' | 'claimed') => void;
@@ -151,6 +155,14 @@ export default function Thread({
           </button>
           <button className="toolbtn" title="Snooze">
             <Icon name="schedule" />
+          </button>
+          <button
+            className="toolbtn"
+            title="Label with AI"
+            disabled={classifying}
+            onClick={() => onClassify(conv.id)}
+          >
+            <Icon name="auto_awesome" />
           </button>
           {conv.ticketStatus === 'open' && (
             <div className="toolwrap" ref={moreRef}>
