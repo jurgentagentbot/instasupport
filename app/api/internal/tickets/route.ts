@@ -16,23 +16,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createTicketFromEmail, claimTicket, setClassification } from '@/lib/tickets';
+import { rejectUnauthorized } from '@/lib/internal-auth';
 
 // The only labels we accept back from n8n (the classifier output is untrusted).
 const LABELS = ['product_support', 'legal', 'spam', 'other'];
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-// If INTERNAL_API_SECRET is configured, every call must send the matching
-// `x-internal-secret` header. Locally (secret unset) the door is open — fine
-// because it only listens on your own machine. This MUST be set before any
-// non-local deployment so the public internet can't create tickets.
-function rejectUnauthorized(req: NextRequest): NextResponse | null {
-  const secret = process.env.INTERNAL_API_SECRET;
-  if (!secret) return null; // local dev: no secret configured, allow
-  if (req.headers.get('x-internal-secret') === secret) return null;
-  return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-}
 
 async function handleCreate(body: Record<string, unknown>) {
   const required = ['gmailThreadId', 'gmailMessageId', 'senderEmail', 'subject', 'bodyText'];

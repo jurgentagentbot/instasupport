@@ -19,6 +19,7 @@ type Ticket @table {
   classificationReasoning: String   # the classifier's one-line "why" (from n8n)
   classificationSource: String      # "ai" (set by the n8n classifier) or "manual" (a human re-classified; manual wins and is never overwritten)
   claimedBy: String        # email of the agent who claimed it (nullable, human-readable)
+  draftRequestedAt: Timestamp  # when an AI draft was last requested (drives the "Drafting…" UI state and dedups the auto-trigger)
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
@@ -32,4 +33,32 @@ type TicketReply @table {
   gmailMessageId: String!
   draftUsed: Boolean!
   draftEdited: Boolean!
+}
+
+# 3. Notion knowledge-base chunks (Phase 4 RAG corpus).
+# Each row is one slice (~650 tokens) of a Notion help page plus its embedding.
+# The sync upserts BY PAGE: delete a page's rows, re-insert fresh ones — so an
+# edited page never leaves stale chunks behind (AD-8).
+type KbChunk @table {
+  id: UUID! @default(expr: "uuidV4()")
+  notionPageId: String!    # the Notion page this chunk came from
+  pageTitle: String!       # shown in draft citations
+  pageUrl: String!         # the citation link
+  chunkIndex: Int!         # slice number within the page (0-based)
+  content: String!         # the chunk's plain text
+  embedding: Vector! @col(size: 768)  # meaning-coordinates for similarity search
+  syncedAt: Timestamp! @default(expr: "request.time")
+}
+
+# 4. AI reply drafts (Phase 4). Append-only: the newest row per ticket is "the
+# draft"; Regenerate just adds a row. Citations are resolved server-side against
+# KbChunk (never trusted from n8n) and stored as JSON
+# [{notionPageId, pageTitle, pageUrl}].
+type Draft @table {
+  id: UUID! @default(expr: "uuidV4()")
+  ticket: Ticket!          # Implicitly adds ticketId column pointing to Ticket
+  body: String!
+  model: String!           # which model wrote it (reported by n8n)
+  citationsJson: String!
+  createdAt: Timestamp! @default(expr: "request.time")
 }

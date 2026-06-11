@@ -143,3 +143,50 @@ mutation ArchiveTicket($id: UUID!) @auth(level: NO_ACCESS) {
     }
   )
 }
+
+# 9. Replace one Notion page's KB chunks (delete-by-page; insert fresh ones).
+mutation DeleteChunksByPage($notionPageId: String!) @auth(level: NO_ACCESS) {
+  kbChunk_deleteMany(where: { notionPageId: { eq: $notionPageId } })
+}
+
+# 10. Insert one KB chunk; the embedding is computed server-side from the text.
+mutation InsertKbChunk(
+  $notionPageId: String!
+  $pageTitle: String!
+  $pageUrl: String!
+  $chunkIndex: Int!
+  $content: String!
+) @auth(level: NO_ACCESS) {
+  kbChunk_insert(
+    data: {
+      notionPageId: $notionPageId
+      pageTitle: $pageTitle
+      pageUrl: $pageUrl
+      chunkIndex: $chunkIndex
+      content: $content
+      embedding_embed: { model: "text-embedding-005", text: $content }
+    }
+  )
+}
+
+# 11. Store an AI reply draft (append-only; newest row per ticket wins).
+mutation CreateDraft(
+  $ticketId: UUID!
+  $body: String!
+  $model: String!
+  $citationsJson: String!
+) @auth(level: NO_ACCESS) {
+  draft_insert(
+    data: {
+      ticketId: $ticketId
+      body: $body
+      model: $model
+      citationsJson: $citationsJson
+    }
+  )
+}
+
+# 12. Stamp when an AI draft was last requested (drives the "Drafting…" state).
+mutation SetDraftRequestedAt($id: UUID!, $draftRequestedAt: Timestamp) @auth(level: NO_ACCESS) {
+  ticket_update(id: $id, data: { draftRequestedAt: $draftRequestedAt })
+}

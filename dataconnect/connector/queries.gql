@@ -61,3 +61,36 @@ query GetTicketByThreadId($gmailThreadId: String!) @auth(level: NO_ACCESS) {
     bodyHtml
   }
 }
+
+# 4. RAG retrieval (Phase 4): the k KB chunks nearest to a query text.
+# Server-only — called via the admin client, never from the browser.
+query SearchKbChunks($query: String!, $k: Int!) @auth(level: NO_ACCESS) {
+  kbChunks_embedding_similarity(
+    compare_embed: { model: "text-embedding-005", text: $query }
+    method: COSINE
+    limit: $k
+  ) {
+    id
+    notionPageId
+    pageTitle
+    pageUrl
+    chunkIndex
+    content
+  }
+}
+
+# 5. Resolve cited page ids to their canonical title/url (citation validation).
+query GetKbPagesByIds($ids: [String!]!) @auth(level: NO_ACCESS) {
+  kbChunks(where: { notionPageId: { in: $ids } }) {
+    notionPageId
+    pageTitle
+    pageUrl
+  }
+}
+
+# 6. All page ids currently in the KB (for pruning deleted Notion pages).
+query ListKbPageIds @auth(level: NO_ACCESS) {
+  kbChunks {
+    notionPageId
+  }
+}

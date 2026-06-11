@@ -1,4 +1,234 @@
+extend type Draft {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "Draft", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `Draft` table.
+  """
+  _count: Int! @fdc_generated(from: "Draft.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `body` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  body_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.body", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `citationsJson` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  citationsJson_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.citationsJson", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `model` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  model_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.model", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Draft` table where the `ticketId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  ticketId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Draft.ticketId", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `createdAt` field in the `Draft` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "Draft.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `Draft` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "Draft.createdAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "Draft.id", purpose: ENTITY_ID)
+}
+extend type KbChunk {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "KbChunk", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `KbChunk` table.
+  """
+  _count: Int! @fdc_generated(from: "KbChunk.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `chunkIndex` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  chunkIndex_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.chunkIndex", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `content` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  content_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.content", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `embedding` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  embedding_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.embedding", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `notionPageId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  notionPageId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.notionPageId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `pageTitle` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  pageTitle_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.pageTitle", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `pageUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  pageUrl_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.pageUrl", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `KbChunk` table where the `syncedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  syncedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `chunkIndex` field in the `KbChunk` table.
+  """
+  chunkIndex_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "KbChunk.chunkIndex", purpose: QUERY_SUM)
+  """
+  ✨ Average the `chunkIndex` field in the `KbChunk` table.
+  """
+  chunkIndex_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "KbChunk.chunkIndex", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `chunkIndex` field in the `KbChunk` table.
+  """
+  chunkIndex_min: Int @fdc_generated(from: "KbChunk.chunkIndex", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `syncedAt` field in the `KbChunk` table.
+  """
+  syncedAt_min: Timestamp @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `chunkIndex` field in the `KbChunk` table.
+  """
+  chunkIndex_max: Int @fdc_generated(from: "KbChunk.chunkIndex", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `syncedAt` field in the `KbChunk` table.
+  """
+  syncedAt_max: Timestamp @fdc_generated(from: "KbChunk.syncedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "KbChunk.id", purpose: ENTITY_ID)
+}
 extend type Ticket {
+  """
+  ✨ List `Draft` objects in a one-to-many relationship (where `Draft`.`ticket` is this object).
+  """
+  drafts_on_ticket(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: Draft_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [Draft_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: Draft_Having
+  ): [Draft!]! @fdc_generated(from: "Draft.ticket", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
   """
   ✨ List `TicketReply` objects in a one-to-many relationship (where `TicketReply`.`ticket` is this object).
   """
@@ -114,6 +344,15 @@ extend type Ticket {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Ticket` table where the `draftRequestedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  draftRequestedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Ticket.draftRequestedAt", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Ticket` table where the `gmailMessageId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   gmailMessageId_count(
@@ -221,6 +460,10 @@ extend type Ticket {
   """
   createdAt_min: Timestamp @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_MIN)
   """
+  ✨ Minimum of the `draftRequestedAt` field in the `Ticket` table.
+  """
+  draftRequestedAt_min: Timestamp @fdc_generated(from: "Ticket.draftRequestedAt", purpose: QUERY_MIN)
+  """
   ✨ Minimum of the `receivedAt` field in the `Ticket` table.
   """
   receivedAt_min: Timestamp @fdc_generated(from: "Ticket.receivedAt", purpose: QUERY_MIN)
@@ -232,6 +475,10 @@ extend type Ticket {
   ✨ Maximum of the `createdAt` field in the `Ticket` table.
   """
   createdAt_max: Timestamp @fdc_generated(from: "Ticket.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `draftRequestedAt` field in the `Ticket` table.
+  """
+  draftRequestedAt_max: Timestamp @fdc_generated(from: "Ticket.draftRequestedAt", purpose: QUERY_MAX)
   """
   ✨ Maximum of the `receivedAt` field in the `Ticket` table.
   """
