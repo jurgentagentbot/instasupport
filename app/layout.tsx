@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
+// Minimal "Version B" inbox styles — only render when the Minimal UI flag is on
+// (MinimalInbox). Self-contained, `mb-`-prefixed; delete to drop that mode.
+import './minimal-inbox.css';
 
 export const metadata: Metadata = {
   title: 'Instaclause · Support Inbox',

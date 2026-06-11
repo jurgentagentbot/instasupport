@@ -8,9 +8,11 @@ import ConversationList, { FilterKey, SortKey, StatusKey } from './ConversationL
 import Thread, { ComposerMode } from './Thread';
 import DetailsPanel, { DetailsTab } from './DetailsPanel';
 import PipelineBoard from './PipelineBoard';
+import MinimalInbox from './MinimalInbox';
 import Icon from './Icon';
 import { Conversation } from '@/lib/mockData';
 import { clientAuth } from '@/lib/firebase-client';
+import { useMinimalSkin } from './useMinimalSkin';
 
 // "Unattended" = the customer wrote the last message and nobody on the team has
 // replied yet — derived honestly from the thread, not from a tag.
@@ -99,6 +101,10 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   const [composer, setComposer] = useState<ComposerMode>('reply');
   const [detailsTab, setDetailsTab] = useState<DetailsTab>('contact');
   const [query, setQuery] = useState('');
+
+  // When the Minimal UI feature flag (Settings ▸ Account ▸ Appearance) is on, the
+  // whole inbox is rendered by MinimalInbox instead of the four-pane layout below.
+  const [minimalSkin] = useMinimalSkin();
 
   // Which ticket is open comes from the URL, not local state: "/" → none (we open
   // the first below), "/tickets/abc" → "abc". This is what makes a ticket
@@ -326,10 +332,12 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     if (loading || !items.length) return;
     // In board mode the drawer is closed by default — no ticket is auto-opened.
     if (viewMode === 'board') return;
+    // Minimal mode opens the list first (no ticket auto-opened); the user picks one.
+    if (minimalSkin) return;
     if (!items.some((d) => d.id === activeId)) {
       router.replace(`/tickets/${items[0].id}`);
     }
-  }, [loading, items, activeId, router, viewMode]);
+  }, [loading, items, activeId, router, viewMode, minimalSkin]);
 
   // In board mode, Escape closes the slide-over drawer.
   useEffect(() => {
@@ -412,6 +420,26 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
           </p>
         </div>
       </div>
+    );
+  }
+
+  // Minimal UI flag on → the Superhuman-style "Version B" layout takes over the
+  // whole inbox, driven by the same data and the same actions used below.
+  if (minimalSkin) {
+    return (
+      <MinimalInbox
+        data={data}
+        currentUser={currentUser}
+        activeId={activeId}
+        claiming={claiming}
+        onSelect={handleSelect}
+        onBack={() => router.push('/')}
+        onClaim={handleClaim}
+        onResolve={(id) => handleStatusChange(id, 'resolved')}
+        onReopen={(id) => handleStatusChange(id, 'open')}
+        onSend={handleSend}
+        onSignOut={handleSignOut}
+      />
     );
   }
 

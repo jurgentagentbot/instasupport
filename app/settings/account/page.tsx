@@ -3,6 +3,7 @@
 // rather than fake form fields.
 import { getSessionUser } from '@/lib/auth';
 import { ALLOWED_DOMAIN } from '@/lib/auth-shared';
+import AppearanceSettings from '../../components/AppearanceSettings';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,11 @@ export default async function AccountSettingsPage() {
           </div>
         </div>
       </div>
+      <div className="set-head" style={{ marginTop: 8 }}>
+        <h1>Appearance</h1>
+        <p>How the inbox looks and behaves for you.</p>
+      </div>
+      <AppearanceSettings />
     </>
   );
 }
