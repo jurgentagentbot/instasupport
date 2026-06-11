@@ -1,11 +1,15 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Icon from './Icon';
 import Avatar from './Avatar';
-import { CH, Conversation } from '@/lib/mockData';
+import { CH, Contact, Conversation } from '@/lib/mockData';
 
 export type DetailsTab = 'contact' | 'copilot';
+
+// Session-only cache so flipping tabs or re-opening the same conversation
+// doesn't re-hit HubSpot. Keyed by email; null means "looked up, not found".
+const hubspotCache = new Map<string, Contact | null>();
 
 function Section({ title, defaultOpen, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(!!defaultOpen);
@@ -31,7 +35,52 @@ export default function DetailsPanel({
   tab: DetailsTab;
   onTab: (t: DetailsTab) => void;
 }) {
-  const c = conv.contact;
+  const [hubspot, setHubspot] = useState<Contact | null>(null);
+  const [lookup, setLookup] = useState<'idle' | 'loading' | 'found' | 'missing'>('idle');
+  const email = conv.contact.email;
+
+  useEffect(() => {
+    if (!email) {
+      setHubspot(null);
+      setLookup('idle');
+      return;
+    }
+    if (hubspotCache.has(email)) {
+      const cached = hubspotCache.get(email) ?? null;
+      setHubspot(cached);
+      setLookup(cached ? 'found' : 'missing');
+      return;
+    }
+    let cancelled = false;
+    setHubspot(null);
+    setLookup('loading');
+    fetch(`/api/contact?email=${encodeURIComponent(email)}`)
+      .then((r) => (r.ok ? r.json() : { contact: null }))
+      .then(({ contact }: { contact: Contact | null }) => {
+        hubspotCache.set(email, contact ?? null);
+        if (cancelled) return;
+        setHubspot(contact ?? null);
+        setLookup(contact ? 'found' : 'missing');
+      })
+      .catch(() => {
+        if (!cancelled) setLookup('missing');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [email]);
+
+  // Overlay any non-empty HubSpot fields on top of the Gmail-derived contact.
+  const base = conv.contact;
+  const c = hubspot
+    ? {
+        role: hubspot.role || base.role,
+        email: base.email,
+        phone: hubspot.phone || base.phone,
+        company: hubspot.company || base.company,
+        location: hubspot.location || base.location,
+      }
+    : base;
   const team = conv.tags[0]
     ? conv.tags[0].t.charAt(0).toUpperCase() + conv.tags[0].t.slice(1)
     : '—';
@@ -72,6 +121,18 @@ export default function DetailsPanel({
               <Icon name="location_on" />
               <span>{c.location}</span>
             </div>
+            {lookup === 'loading' && (
+              <div className="cinfo__row" style={{ color: 'var(--fg-3)' }}>
+                <Icon name="sync" />
+                <span>Looking up in HubSpot…</span>
+              </div>
+            )}
+            {lookup === 'missing' && (
+              <div className="cinfo__row" style={{ color: 'var(--fg-3)' }}>
+                <Icon name="search" />
+                <span>Not in HubSpot</span>
+              </div>
+            )}
           </div>
           <div className="socials">
             <Icon name="public" />
