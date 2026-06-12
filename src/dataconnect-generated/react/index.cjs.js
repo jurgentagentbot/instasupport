@@ -129,8 +129,8 @@ exports.useGetKbPagesByIds = function useGetKbPagesByIds(dcOrVars, varsOrOptions
   return useDataConnectQuery(ref, inputOpts, CallerSdkTypeEnum.GeneratedReact);
 }
 
-exports.useListKbPageIds = function useListKbPageIds(dcOrOptions, options) {
-  const { dc: dcInstance, options: inputOpts } = validateReactArgs(connectorConfig, dcOrOptions, options);
-  const ref = listKbPageIdsRef(dcInstance);
+exports.useListKbPageIds = function useListKbPageIds(dcOrVars, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateReactArgs(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  const ref = listKbPageIdsRef(dcInstance, inputVars);
   return useDataConnectQuery(ref, inputOpts, CallerSdkTypeEnum.GeneratedReact);
 }

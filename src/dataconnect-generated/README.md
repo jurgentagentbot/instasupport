@@ -585,6 +585,7 @@ The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariabl
 ```typescript
 export interface GetKbPagesByIdsVariables {
   ids: string[];
+  limit: number;
 }
 ```
 ### Return Type
@@ -609,13 +610,14 @@ import { connectorConfig, getKbPagesByIds, GetKbPagesByIdsVariables } from '@dat
 // The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariables`:
 const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
   ids: ..., 
+  limit: ..., 
 };
 
 // Call the `getKbPagesByIds()` function to execute the query.
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await getKbPagesByIds(getKbPagesByIdsVars);
 // Variables can be defined inline as well.
-const { data } = await getKbPagesByIds({ ids: ..., });
+const { data } = await getKbPagesByIds({ ids: ..., limit: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -639,12 +641,13 @@ import { connectorConfig, getKbPagesByIdsRef, GetKbPagesByIdsVariables } from '@
 // The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariables`:
 const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
   ids: ..., 
+  limit: ..., 
 };
 
 // Call the `getKbPagesByIdsRef()` function to get a reference to the query.
 const ref = getKbPagesByIdsRef(getKbPagesByIdsVars);
 // Variables can be defined inline as well.
-const ref = getKbPagesByIdsRef({ ids: ..., });
+const ref = getKbPagesByIdsRef({ ids: ..., limit: ..., });
 
 // You can also pass in a `DataConnect` instance to the `QueryRef` function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -666,22 +669,22 @@ executeQuery(ref).then((response) => {
 ## ListKbPageIds
 You can execute the `ListKbPageIds` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
 ```typescript
-listKbPageIds(options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
+listKbPageIds(vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
 
 interface ListKbPageIdsRef {
   ...
   /* Allow users to create refs without passing in DataConnect */
-  (): QueryRef<ListKbPageIdsData, undefined>;
+  (vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
 }
 export const listKbPageIdsRef: ListKbPageIdsRef;
 ```
 You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
 ```typescript
-listKbPageIds(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
+listKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
 
 interface ListKbPageIdsRef {
   ...
-  (dc: DataConnect): QueryRef<ListKbPageIdsData, undefined>;
+  (dc: DataConnect, vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
 }
 export const listKbPageIdsRef: ListKbPageIdsRef;
 ```
@@ -693,7 +696,13 @@ console.log(name);
 ```
 
 ### Variables
-The `ListKbPageIds` query has no variables.
+The `ListKbPageIds` query requires an argument of type `ListKbPageIdsVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface ListKbPageIdsVariables {
+  limit: number;
+}
+```
 ### Return Type
 Recall that executing the `ListKbPageIds` query returns a `QueryPromise` that resolves to an object with a `data` property.
 
@@ -709,21 +718,27 @@ export interface ListKbPageIdsData {
 
 ```typescript
 import { getDataConnect } from 'firebase/data-connect';
-import { connectorConfig, listKbPageIds } from '@dataconnect/generated';
+import { connectorConfig, listKbPageIds, ListKbPageIdsVariables } from '@dataconnect/generated';
 
+// The `ListKbPageIds` query requires an argument of type `ListKbPageIdsVariables`:
+const listKbPageIdsVars: ListKbPageIdsVariables = {
+  limit: ..., 
+};
 
 // Call the `listKbPageIds()` function to execute the query.
 // You can use the `await` keyword to wait for the promise to resolve.
-const { data } = await listKbPageIds();
+const { data } = await listKbPageIds(listKbPageIdsVars);
+// Variables can be defined inline as well.
+const { data } = await listKbPageIds({ limit: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
-const { data } = await listKbPageIds(dataConnect);
+const { data } = await listKbPageIds(dataConnect, listKbPageIdsVars);
 
 console.log(data.kbChunks);
 
 // Or, you can use the `Promise` API.
-listKbPageIds().then((response) => {
+listKbPageIds(listKbPageIdsVars).then((response) => {
   const data = response.data;
   console.log(data.kbChunks);
 });
@@ -733,15 +748,21 @@ listKbPageIds().then((response) => {
 
 ```typescript
 import { getDataConnect, executeQuery } from 'firebase/data-connect';
-import { connectorConfig, listKbPageIdsRef } from '@dataconnect/generated';
+import { connectorConfig, listKbPageIdsRef, ListKbPageIdsVariables } from '@dataconnect/generated';
 
+// The `ListKbPageIds` query requires an argument of type `ListKbPageIdsVariables`:
+const listKbPageIdsVars: ListKbPageIdsVariables = {
+  limit: ..., 
+};
 
 // Call the `listKbPageIdsRef()` function to get a reference to the query.
-const ref = listKbPageIdsRef();
+const ref = listKbPageIdsRef(listKbPageIdsVars);
+// Variables can be defined inline as well.
+const ref = listKbPageIdsRef({ limit: ..., });
 
 // You can also pass in a `DataConnect` instance to the `QueryRef` function.
 const dataConnect = getDataConnect(connectorConfig);
-const ref = listKbPageIdsRef(dataConnect);
+const ref = listKbPageIdsRef(dataConnect, listKbPageIdsVars);
 
 // Call `executeQuery()` on the reference to execute the query.
 // You can use the `await` keyword to wait for the promise to resolve.

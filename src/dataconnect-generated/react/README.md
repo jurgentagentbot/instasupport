@@ -515,6 +515,7 @@ The `GetKbPagesByIds` Query requires an argument of type `GetKbPagesByIdsVariabl
 ```javascript
 export interface GetKbPagesByIdsVariables {
   ids: string[];
+  limit: number;
 }
 ```
 ### Return Type
@@ -546,13 +547,14 @@ export default function GetKbPagesByIdsComponent() {
   // The `useGetKbPagesByIds` Query hook requires an argument of type `GetKbPagesByIdsVariables`:
   const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
     ids: ..., 
+    limit: ..., 
   };
 
   // You don't have to do anything to "execute" the Query.
   // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
   const query = useGetKbPagesByIds(getKbPagesByIdsVars);
   // Variables can be defined inline as well.
-  const query = useGetKbPagesByIds({ ids: ..., });
+  const query = useGetKbPagesByIds({ ids: ..., limit: ..., });
 
   // You can also pass in a `DataConnect` instance to the Query hook function.
   const dataConnect = getDataConnect(connectorConfig);
@@ -588,15 +590,21 @@ export default function GetKbPagesByIdsComponent() {
 You can execute the `ListKbPageIds` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
 
 ```javascript
-useListKbPageIds(dc: DataConnect, options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, undefined>;
+useListKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, ListKbPageIdsVariables>;
 ```
 You can also pass in a `DataConnect` instance to the Query hook function.
 ```javascript
-useListKbPageIds(options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, undefined>;
+useListKbPageIds(vars: ListKbPageIdsVariables, options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, ListKbPageIdsVariables>;
 ```
 
 ### Variables
-The `ListKbPageIds` Query has no variables.
+The `ListKbPageIds` Query requires an argument of type `ListKbPageIdsVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface ListKbPageIdsVariables {
+  limit: number;
+}
+```
 ### Return Type
 Recall that calling the `ListKbPageIds` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
 
@@ -617,26 +625,33 @@ To learn more about the `UseQueryResult` object, see the [TanStack React Query d
 
 ```javascript
 import { getDataConnect } from 'firebase/data-connect';
-import { connectorConfig } from '@dataconnect/generated';
+import { connectorConfig, ListKbPageIdsVariables } from '@dataconnect/generated';
 import { useListKbPageIds } from '@dataconnect/generated/react'
 
 export default function ListKbPageIdsComponent() {
+  // The `useListKbPageIds` Query hook requires an argument of type `ListKbPageIdsVariables`:
+  const listKbPageIdsVars: ListKbPageIdsVariables = {
+    limit: ..., 
+  };
+
   // You don't have to do anything to "execute" the Query.
   // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
-  const query = useListKbPageIds();
+  const query = useListKbPageIds(listKbPageIdsVars);
+  // Variables can be defined inline as well.
+  const query = useListKbPageIds({ limit: ..., });
 
   // You can also pass in a `DataConnect` instance to the Query hook function.
   const dataConnect = getDataConnect(connectorConfig);
-  const query = useListKbPageIds(dataConnect);
+  const query = useListKbPageIds(dataConnect, listKbPageIdsVars);
 
   // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
   const options = { staleTime: 5 * 1000 };
-  const query = useListKbPageIds(options);
+  const query = useListKbPageIds(listKbPageIdsVars, options);
 
   // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
   const dataConnect = getDataConnect(connectorConfig);
   const options = { staleTime: 5 * 1000 };
-  const query = useListKbPageIds(dataConnect, options);
+  const query = useListKbPageIds(dataConnect, listKbPageIdsVars, options);
 
   // Then, you can render your component dynamically based on the status of the Query.
   if (query.isPending) {

@@ -104,6 +104,7 @@ export interface GetKbPagesByIdsData {
 
 export interface GetKbPagesByIdsVariables {
   ids: string[];
+  limit: number;
 }
 
 export interface GetTicketByThreadIdData {
@@ -172,6 +173,10 @@ export interface ListKbPageIdsData {
   kbChunks: ({
     notionPageId: string;
   })[];
+}
+
+export interface ListKbPageIdsVariables {
+  limit: number;
 }
 
 export interface ListTicketsData {
@@ -467,13 +472,13 @@ export function getKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables,
 
 interface ListKbPageIdsRef {
   /* Allow users to create refs without passing in DataConnect */
-  (): QueryRef<ListKbPageIdsData, undefined>;
+  (vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect): QueryRef<ListKbPageIdsData, undefined>;
+  (dc: DataConnect, vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
   operationName: string;
 }
 export const listKbPageIdsRef: ListKbPageIdsRef;
 
-export function listKbPageIds(options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
-export function listKbPageIds(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
+export function listKbPageIds(vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
+export function listKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
 

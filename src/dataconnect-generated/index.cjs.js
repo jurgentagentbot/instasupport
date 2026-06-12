@@ -256,17 +256,17 @@ exports.getKbPagesByIds = function getKbPagesByIds(dcOrVars, varsOrOptions, opti
 }
 ;
 
-const listKbPageIdsRef = (dc) => {
-  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+const listKbPageIdsRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'ListKbPageIds');
+  return queryRef(dcInstance, 'ListKbPageIds', inputVars);
 }
 listKbPageIdsRef.operationName = 'ListKbPageIds';
 exports.listKbPageIdsRef = listKbPageIdsRef;
 
-exports.listKbPageIds = function listKbPageIds(dcOrOptions, options) {
+exports.listKbPageIds = function listKbPageIds(dcOrVars, varsOrOptions, options) {
   
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
   return executeQuery(listKbPageIdsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 ;
