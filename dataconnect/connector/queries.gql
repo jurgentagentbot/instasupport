@@ -80,8 +80,8 @@ query SearchKbChunks($query: String!, $k: Int!) @auth(level: NO_ACCESS) {
 }
 
 # 5. Resolve cited page ids to their canonical title/url (citation validation).
-query GetKbPagesByIds($ids: [String!]!) @auth(level: NO_ACCESS) {
-  kbChunks(where: { notionPageId: { in: $ids } }) {
+query GetKbPagesByIds($ids: [String!]!, $limit: Int!) @auth(level: NO_ACCESS) {
+  kbChunks(where: { notionPageId: { in: $ids } }, limit: $limit) {
     notionPageId
     pageTitle
     pageUrl
@@ -89,8 +89,8 @@ query GetKbPagesByIds($ids: [String!]!) @auth(level: NO_ACCESS) {
 }
 
 # 6. All page ids currently in the KB (for pruning deleted Notion pages).
-query ListKbPageIds @auth(level: NO_ACCESS) {
-  kbChunks {
+query ListKbPageIds($limit: Int!) @auth(level: NO_ACCESS) {
+  kbChunks(limit: $limit) {
     notionPageId
   }
 }

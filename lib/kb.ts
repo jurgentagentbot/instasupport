@@ -14,7 +14,11 @@
 
 import { adminGraphql } from './dataconnect-admin';
 
-export const EMBEDDING_MODEL = 'text-embedding-005';
+const EMBEDDING_MODEL = 'text-embedding-005';
+
+// Data Connect caps list reads at 100 rows unless told otherwise; the KB will
+// easily exceed that, so every whole-table read says how much it really wants.
+const MAX_KB_ROWS = 10_000;
 
 // ~650 tokens per chunk (≈4 chars/token), ~10% overlap so a sentence cut at a
 // boundary still appears whole in one of its neighbours.
@@ -71,13 +75,13 @@ const SEARCH_CHUNKS = `
   }`;
 
 const LIST_PAGE_IDS = `
-  query ListKbPageIds {
-    kbChunks { notionPageId }
+  query ListKbPageIds($limit: Int!) {
+    kbChunks(limit: $limit) { notionPageId }
   }`;
 
 const GET_PAGES_BY_IDS = `
-  query GetKbPagesByIds($ids: [String!]!) {
-    kbChunks(where: { notionPageId: { in: $ids } }) {
+  query GetKbPagesByIds($ids: [String!]!, $limit: Int!) {
+    kbChunks(where: { notionPageId: { in: $ids } }, limit: $limit) {
       notionPageId pageTitle pageUrl
     }
   }`;
@@ -86,7 +90,7 @@ const GET_PAGES_BY_IDS = `
 
 // Slice a page's plain text into chunks on paragraph boundaries. Paragraphs
 // longer than a whole chunk are hard-split with overlap.
-export function chunkText(text: string): string[] {
+function chunkText(text: string): string[] {
   const clean = text.replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
   if (clean.length <= CHUNK_CHARS) return [clean];
@@ -147,7 +151,10 @@ export async function deleteKbPage(notionPageId: string): Promise<void> {
 // page whose chunks must not linger as ghost citations.
 export async function pruneKbPages(keepPageIds: string[]): Promise<string[]> {
   const keep = new Set(keepPageIds);
-  const { kbChunks } = await adminGraphql<{ kbChunks: { notionPageId: string }[] }>(LIST_PAGE_IDS);
+  const { kbChunks } = await adminGraphql<{ kbChunks: { notionPageId: string }[] }>(
+    LIST_PAGE_IDS,
+    { limit: MAX_KB_ROWS },
+  );
   const stale = [...new Set(kbChunks.map((c) => c.notionPageId))].filter((id) => !keep.has(id));
   for (const id of stale) {
     await deleteKbPage(id);
@@ -167,7 +174,10 @@ export async function searchKbChunks(queryText: string, k = 6): Promise<KbChunkH
 // draft-writer claims — ids that aren't in our KB simply don't resolve).
 export async function getKbPagesByIds(ids: string[]): Promise<KbPage[]> {
   if (!ids.length) return [];
-  const { kbChunks } = await adminGraphql<{ kbChunks: KbPage[] }>(GET_PAGES_BY_IDS, { ids });
+  const { kbChunks } = await adminGraphql<{ kbChunks: KbPage[] }>(GET_PAGES_BY_IDS, {
+    ids,
+    limit: MAX_KB_ROWS,
+  });
   const byId = new Map<string, KbPage>();
   for (const c of kbChunks) {
     if (!byId.has(c.notionPageId)) byId.set(c.notionPageId, c);
