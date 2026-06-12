@@ -1,0 +1,200 @@
+{
+  "name": "Draft Writer - Ticket + KB to Reply - Phase 4",
+  "nodes": [
+    {
+      "id": "c3f0e2d3-1111-4c01-9c01-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [240, 300],
+      "webhookId": "instaclause-draft-reply",
+      "parameters": {
+        "path": "draft-reply",
+        "options": {},
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "c3f0e2d3-2222-4c02-9c02-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "position": [460, 300],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "appBaseUrl",
+              "type": "string",
+              "value": "http://host.docker.internal:4000"
+            },
+            {
+              "id": "cfg-secret",
+              "name": "internalSecret",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "c3f0e2d3-3333-4c03-9c03-000000000003",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [640, 520],
+      "parameters": {
+        "options": {},
+        "modelName": "models/gemini-3.5-pro"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_GEMINI_CRED",
+          "name": "Gemini EU (PaLM) account"
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "c3f0e2d3-4444-4c04-9c04-000000000004",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [880, 520],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"draftBody\": {\n      \"type\": \"string\"\n    },\n    \"citedPageIds\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    }\n  },\n  \"required\": [\"draftBody\", \"citedPageIds\"]\n}"
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "c3f0e2d3-5555-4c05-9c05-000000000005",
+      "name": "Write Draft",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [760, 300],
+      "parameters": {
+        "text": "=Customer email\nSubject: {{ $('Webhook').item.json.body.subject }}\nFrom: {{ $('Webhook').item.json.body.senderEmail }}\n\n{{ $('Webhook').item.json.body.bodyText }}\n\n---\nKnowledge-base sources ({{ $('Webhook').item.json.body.chunks.length }}):\n{{ $('Webhook').item.json.body.chunks.map((c, i) => `[source ${i + 1} | pageId: ${c.notionPageId} | ${c.pageTitle}]\\n${c.content}`).join('\\n\\n') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You write reply drafts for Instaclause support agents. A human agent will review, edit, and send your draft — you never send anything yourself.\n\nRules:\n- Write a helpful, concise reply to the customer's email, in the same language the customer wrote in.\n- Use ONLY the provided knowledge-base sources for any factual claim about Instaclause — features, policies, prices, deadlines, links. NEVER invent policy, prices, URLs, or product behaviour.\n- In citedPageIds, return the pageId of every source you actually used (and only those). If you used none, return an empty array.\n- If the sources don't cover the customer's question (or no sources were provided), say openly that you need to check with the team, ask ONE clarifying question if it would help, and keep citedPageIds empty. A short honest reply beats a confident guess.\n- Tone: friendly, professional, plain language. No corporate filler.\n- Plain text only: no markdown, no HTML, no subject line, no signature — the agent's email client adds those.\n- draftBody is the reply text, ready to paste."
+            }
+          ]
+        },
+        "promptType": "define",
+        "hasOutputParser": true
+      },
+      "typeVersion": 1.4
+    },
+    {
+      "id": "c3f0e2d3-6666-4c06-9c06-000000000006",
+      "name": "Post Draft to App",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1040, 300],
+      "parameters": {
+        "url": "={{ $('Config').first().json.appBaseUrl }}/api/internal/tickets",
+        "method": "POST",
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'draft', ticketId: $('Webhook').first().json.body.ticketId, draftBody: $json.output.draftBody, citedPageIds: $json.output.citedPageIds, model: 'gemini-3.5-pro' }) }}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-internal-secret",
+              "value": "={{ $('Config').first().json.internalSecret }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false,
+      "typeVersion": 4.2
+    },
+    {
+      "id": "c3f0e2d3-7777-4c07-9c07-000000000007",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [200, 60],
+      "parameters": {
+        "width": 800,
+        "height": 190,
+        "content": "## Draft Writer (Phase 4, P4-M2)\nThe app POSTs a ticket + the most relevant knowledge-base excerpts here → Gemini writes a reply\ndraft grounded in those excerpts → we POST the draft back to the app. It appears in the inbox's\n**Copilot tab**; a human always reviews and sends.\n\n**In (webhook body):** `ticketId`, `subject`, `senderEmail`, `bodyText`, `chunks[]` (each `{notionPageId, pageTitle, content}`)\n**Out (HTTP):** `{ action: \"draft\", ticketId, draftBody, citedPageIds, model }`\n\nThe app does not wait — the webhook returns 200 immediately. If Gemini or the callback fails, the\nticket just has no draft (the Copilot tab's button retries). Cited page ids are re-checked by the app\nagainst its own KB, so a hallucinated citation can never become a link."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "c3f0e2d3-8888-4c08-9c08-000000000008",
+      "name": "Sticky Note - Prompt",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [620, 700],
+      "parameters": {
+        "width": 400,
+        "height": 200,
+        "content": "### The prompt is the product (PM-owned)\nEdit the system message on **Write Draft** to tune tone and rules — that text is the entire personality of the drafts.\n\nKeep the two safety rules whatever else you change:\n1. facts come ONLY from the provided sources;\n2. when sources are thin, say so and ask a clarifying question instead of guessing.\n\nBind the EU-residency Gemini credential on the chat-model node (same one as the classifier)."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "c3f0e2d3-9999-4c09-9c09-000000000009",
+      "name": "Sticky Note - Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [420, 480],
+      "parameters": {
+        "width": 180,
+        "height": 200,
+        "content": "### Config (dev ↔ cloud)\nSame convention as the classifier: local = `host.docker.internal:4000` + empty secret; cloud = app domain + shared secret."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "c3f0e2d3-aaaa-4c10-9c10-000000000010",
+      "name": "Sticky Note - Self Test",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1060, 480],
+      "parameters": {
+        "width": 380,
+        "height": 200,
+        "content": "### Self-test (no n8n run needed)\nWith the local app running and a real ticket id:\n\n```\ncurl -s -X POST \\\n  http://localhost:4000/api/internal/tickets \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"action\":\"draft\",\"ticketId\":\"<id>\",\"draftBody\":\"test draft\",\"citedPageIds\":[],\"model\":\"manual-test\"}'\n```\n\n`{\"stored\":true,...}` ⇒ callback shape is correct; the draft shows in the Copilot tab."
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "Write Draft", "type": "main", "index": 0 }]]
+    },
+    "Write Draft": {
+      "main": [[{ "node": "Post Draft to App", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "Write Draft", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [[{ "node": "Write Draft", "type": "ai_outputParser", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

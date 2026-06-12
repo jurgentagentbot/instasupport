@@ -24,6 +24,15 @@ export interface Contact {
   location: string;
 }
 
+// Phase 4: an AI reply draft, grounded in knowledge-base pages (the citations).
+export interface DraftInfo {
+  id: string;
+  body: string;
+  model: string;
+  createdAt: number; // epoch ms
+  citations: { notionPageId: string; pageTitle: string; pageUrl: string }[];
+}
+
 export interface Conversation {
   id: string;
   name: string;
@@ -43,6 +52,10 @@ export interface Conversation {
   claimedBy?: string | null;
   gmailThreadId?: string; // Gmail thread id, used to load the full conversation
   threadLoaded?: boolean; // client-only: the full thread has been fetched into msgs
+  // Phase 4: the latest AI reply draft, if one has been generated, and when a
+  // draft was last requested (drives the Copilot tab's "Drafting…" state).
+  draft?: DraftInfo;
+  draftRequestedAt?: number; // epoch ms
   unread?: number;
   preview: string;
   previewNote?: boolean;

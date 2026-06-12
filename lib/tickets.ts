@@ -8,6 +8,14 @@ import { adminGraphql } from './dataconnect-admin';
 import { fetchInboxTickets } from './gmail';
 import type { Conversation } from './mockData';
 
+export interface DraftRow {
+  id: string;
+  body: string;
+  model: string;
+  citationsJson: string;
+  createdAt: string;
+}
+
 export interface TicketRow {
   id: string;
   gmailThreadId: string;
@@ -23,6 +31,8 @@ export interface TicketRow {
   classification: string | null;
   classificationConfidence: number | null;
   claimedBy: string | null;
+  draftRequestedAt: string | null;
+  drafts: DraftRow[]; // newest-first, limited to 1 — "the draft"
 }
 
 export interface NewTicket {
@@ -45,6 +55,10 @@ const LIST_TICKETS = `
     tickets(orderBy: [{ receivedAt: DESC }]) {
       id gmailThreadId gmailMessageId senderEmail senderName subject bodyText bodyHtml
       receivedAt status isRead classification classificationConfidence claimedBy
+      draftRequestedAt
+      drafts: drafts_on_ticket(orderBy: [{ createdAt: DESC }], limit: 1) {
+        id body model citationsJson createdAt
+      }
     }
   }`;
 
@@ -348,9 +362,28 @@ function clockTime(date: Date): string {
 // renders. Only real fields are filled; unknowns (phone, company, priority) are
 // left blank rather than invented. `currentUserEmail` is the signed-in agent, so
 // the UI can mark the tickets they personally claimed.
+// Citations were validated server-side when the draft was stored, but parse
+// defensively anyway — a malformed JSON blob must never break the inbox.
+function parseCitations(json: string): { notionPageId: string; pageTitle: string; pageUrl: string }[] {
+  try {
+    const parsed = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (c) =>
+        c &&
+        typeof c.notionPageId === 'string' &&
+        typeof c.pageTitle === 'string' &&
+        typeof c.pageUrl === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function ticketToConversation(t: TicketRow, currentUserEmail: string): Conversation {
   const received = new Date(t.receivedAt);
   const claimedByMe = t.claimedBy === currentUserEmail;
+  const latestDraft = t.drafts?.[0];
   return {
     id: t.id,
     name: t.senderName || t.senderEmail,
@@ -368,6 +401,16 @@ export function ticketToConversation(t: TicketRow, currentUserEmail: string): Co
     gmailThreadId: t.gmailThreadId,
     claimedBy: t.claimedBy,
     unread: t.isRead ? undefined : 1,
+    draft: latestDraft
+      ? {
+          id: latestDraft.id,
+          body: latestDraft.body,
+          model: latestDraft.model,
+          createdAt: new Date(latestDraft.createdAt).getTime(),
+          citations: parseCitations(latestDraft.citationsJson),
+        }
+      : undefined,
+    draftRequestedAt: t.draftRequestedAt ? new Date(t.draftRequestedAt).getTime() : undefined,
     preview: t.bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
     contact: { role: '', email: t.senderEmail, phone: '', company: '', location: '' },
     msgs: [{ type: 'in', t: t.bodyText, at: clockTime(received), html: t.bodyHtml ?? undefined }],
