@@ -12,14 +12,8 @@ For each operation, there is a wrapper hook that can be used to call the operati
 
 Here are all of the hooks that get generated:
 ```ts
-import { useListTickets, useGetTicket, useGetTicketByThreadId, useCreateTicket, useUpdateClassification, useClaimTicket, useCreateReplyAndResolve, useSetTicketRead, useSetTicketStatus, useAddReply } from '@dataconnect/generated/react';
+import { useCreateTicket, useUpdateClassification, useClaimTicket, useCreateReplyAndResolve, useSetTicketRead, useSetTicketStatus, useAddReply, useArchiveTicket, useDeleteChunksByPage, useInsertKbChunk } from '@dataconnect/generated/react';
 // The types of these hooks are available in react/index.d.ts
-
-const { data, isPending, isSuccess, isError, error } = useListTickets();
-
-const { data, isPending, isSuccess, isError, error } = useGetTicket(getTicketVars);
-
-const { data, isPending, isSuccess, isError, error } = useGetTicketByThreadId(getTicketByThreadIdVars);
 
 const { data, isPending, isSuccess, isError, error } = useCreateTicket(createTicketVars);
 
@@ -34,6 +28,12 @@ const { data, isPending, isSuccess, isError, error } = useSetTicketRead(setTicke
 const { data, isPending, isSuccess, isError, error } = useSetTicketStatus(setTicketStatusVars);
 
 const { data, isPending, isSuccess, isError, error } = useAddReply(addReplyVars);
+
+const { data, isPending, isSuccess, isError, error } = useArchiveTicket(archiveTicketVars);
+
+const { data, isPending, isSuccess, isError, error } = useDeleteChunksByPage(deleteChunksByPageVars);
+
+const { data, isPending, isSuccess, isError, error } = useInsertKbChunk(insertKbChunkVars);
 
 ```
 
@@ -72,17 +72,8 @@ If a user is not using a supported framework, they can use the generated SDK dir
 Here's an example of how to use it with the first 5 operations:
 
 ```js
-import { listTickets, getTicket, getTicketByThreadId, createTicket, updateClassification, claimTicket, createReplyAndResolve, setTicketRead, setTicketStatus, addReply } from '@dataconnect/generated';
+import { createTicket, updateClassification, claimTicket, createReplyAndResolve, setTicketRead, setTicketStatus, addReply, archiveTicket, deleteChunksByPage, insertKbChunk } from '@dataconnect/generated';
 
-
-// Operation ListTickets: 
-const { data } = await ListTickets(dataConnect);
-
-// Operation GetTicket:  For variables, look at type GetTicketVars in ../index.d.ts
-const { data } = await GetTicket(dataConnect, getTicketVars);
-
-// Operation GetTicketByThreadId:  For variables, look at type GetTicketByThreadIdVars in ../index.d.ts
-const { data } = await GetTicketByThreadId(dataConnect, getTicketByThreadIdVars);
 
 // Operation CreateTicket:  For variables, look at type CreateTicketVars in ../index.d.ts
 const { data } = await CreateTicket(dataConnect, createTicketVars);
@@ -104,6 +95,15 @@ const { data } = await SetTicketStatus(dataConnect, setTicketStatusVars);
 
 // Operation AddReply:  For variables, look at type AddReplyVars in ../index.d.ts
 const { data } = await AddReply(dataConnect, addReplyVars);
+
+// Operation ArchiveTicket:  For variables, look at type ArchiveTicketVars in ../index.d.ts
+const { data } = await ArchiveTicket(dataConnect, archiveTicketVars);
+
+// Operation DeleteChunksByPage:  For variables, look at type DeleteChunksByPageVars in ../index.d.ts
+const { data } = await DeleteChunksByPage(dataConnect, deleteChunksByPageVars);
+
+// Operation InsertKbChunk:  For variables, look at type InsertKbChunkVars in ../index.d.ts
+const { data } = await InsertKbChunk(dataConnect, insertKbChunkVars);
 
 
 ```

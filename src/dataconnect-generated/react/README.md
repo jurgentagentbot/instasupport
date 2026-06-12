@@ -20,6 +20,9 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*ListTickets*](#listtickets)
   - [*GetTicket*](#getticket)
   - [*GetTicketByThreadId*](#getticketbythreadid)
+  - [*SearchKbChunks*](#searchkbchunks)
+  - [*GetKbPagesByIds*](#getkbpagesbyids)
+  - [*ListKbPageIds*](#listkbpageids)
 - [**Mutations**](#mutations)
   - [*CreateTicket*](#createticket)
   - [*UpdateClassification*](#updateclassification)
@@ -29,6 +32,10 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*SetTicketStatus*](#setticketstatus)
   - [*AddReply*](#addreply)
   - [*ArchiveTicket*](#archiveticket)
+  - [*DeleteChunksByPage*](#deletechunksbypage)
+  - [*InsertKbChunk*](#insertkbchunk)
+  - [*CreateDraft*](#createdraft)
+  - [*SetDraftRequestedAt*](#setdraftrequestedat)
 
 # TanStack Query Firebase & TanStack React Query
 This SDK provides [React](https://react.dev/) hooks generated specific to your application, for the operations found in the connector `default`. These hooks are generated using [TanStack Query Firebase](https://react-query-firebase.invertase.dev/) by our partners at Invertase, a library built on top of [TanStack React Query v5](https://tanstack.com/query/v5/docs/framework/react/overview).
@@ -395,6 +402,254 @@ export default function GetTicketByThreadIdComponent() {
   // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
   if (query.isSuccess) {
     console.log(query.data.tickets);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## SearchKbChunks
+You can execute the `SearchKbChunks` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useSearchKbChunks(dc: DataConnect, vars: SearchKbChunksVariables, options?: useDataConnectQueryOptions<SearchKbChunksData>): UseDataConnectQueryResult<SearchKbChunksData, SearchKbChunksVariables>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useSearchKbChunks(vars: SearchKbChunksVariables, options?: useDataConnectQueryOptions<SearchKbChunksData>): UseDataConnectQueryResult<SearchKbChunksData, SearchKbChunksVariables>;
+```
+
+### Variables
+The `SearchKbChunks` Query requires an argument of type `SearchKbChunksVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface SearchKbChunksVariables {
+  query: string;
+  k: number;
+}
+```
+### Return Type
+Recall that calling the `SearchKbChunks` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `SearchKbChunks` Query is of type `SearchKbChunksData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface SearchKbChunksData {
+  kbChunks_embedding_similarity: ({
+    id: UUIDString;
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+    chunkIndex: number;
+    content: string;
+  } & KbChunk_Key)[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `SearchKbChunks`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, SearchKbChunksVariables } from '@dataconnect/generated';
+import { useSearchKbChunks } from '@dataconnect/generated/react'
+
+export default function SearchKbChunksComponent() {
+  // The `useSearchKbChunks` Query hook requires an argument of type `SearchKbChunksVariables`:
+  const searchKbChunksVars: SearchKbChunksVariables = {
+    query: ..., 
+    k: ..., 
+  };
+
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useSearchKbChunks(searchKbChunksVars);
+  // Variables can be defined inline as well.
+  const query = useSearchKbChunks({ query: ..., k: ..., });
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useSearchKbChunks(dataConnect, searchKbChunksVars);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useSearchKbChunks(searchKbChunksVars, options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useSearchKbChunks(dataConnect, searchKbChunksVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.kbChunks_embedding_similarity);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## GetKbPagesByIds
+You can execute the `GetKbPagesByIds` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useGetKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables, options?: useDataConnectQueryOptions<GetKbPagesByIdsData>): UseDataConnectQueryResult<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useGetKbPagesByIds(vars: GetKbPagesByIdsVariables, options?: useDataConnectQueryOptions<GetKbPagesByIdsData>): UseDataConnectQueryResult<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+```
+
+### Variables
+The `GetKbPagesByIds` Query requires an argument of type `GetKbPagesByIdsVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface GetKbPagesByIdsVariables {
+  ids: string[];
+}
+```
+### Return Type
+Recall that calling the `GetKbPagesByIds` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `GetKbPagesByIds` Query is of type `GetKbPagesByIdsData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface GetKbPagesByIdsData {
+  kbChunks: ({
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+  })[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `GetKbPagesByIds`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, GetKbPagesByIdsVariables } from '@dataconnect/generated';
+import { useGetKbPagesByIds } from '@dataconnect/generated/react'
+
+export default function GetKbPagesByIdsComponent() {
+  // The `useGetKbPagesByIds` Query hook requires an argument of type `GetKbPagesByIdsVariables`:
+  const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
+    ids: ..., 
+  };
+
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useGetKbPagesByIds(getKbPagesByIdsVars);
+  // Variables can be defined inline as well.
+  const query = useGetKbPagesByIds({ ids: ..., });
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useGetKbPagesByIds(dataConnect, getKbPagesByIdsVars);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetKbPagesByIds(getKbPagesByIdsVars, options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetKbPagesByIds(dataConnect, getKbPagesByIdsVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.kbChunks);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## ListKbPageIds
+You can execute the `ListKbPageIds` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useListKbPageIds(dc: DataConnect, options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, undefined>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useListKbPageIds(options?: useDataConnectQueryOptions<ListKbPageIdsData>): UseDataConnectQueryResult<ListKbPageIdsData, undefined>;
+```
+
+### Variables
+The `ListKbPageIds` Query has no variables.
+### Return Type
+Recall that calling the `ListKbPageIds` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `ListKbPageIds` Query is of type `ListKbPageIdsData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface ListKbPageIdsData {
+  kbChunks: ({
+    notionPageId: string;
+  })[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `ListKbPageIds`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig } from '@dataconnect/generated';
+import { useListKbPageIds } from '@dataconnect/generated/react'
+
+export default function ListKbPageIdsComponent() {
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useListKbPageIds();
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useListKbPageIds(dataConnect);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useListKbPageIds(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useListKbPageIds(dataConnect, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.kbChunks);
   }
   return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -1209,6 +1464,398 @@ export default function ArchiveTicketComponent() {
     onSuccess: () => { console.log('Mutation succeeded!'); }
   };
   mutation.mutate(archiveTicketVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.ticket_update);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## DeleteChunksByPage
+You can execute the `DeleteChunksByPage` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useDeleteChunksByPage(options?: useDataConnectMutationOptions<DeleteChunksByPageData, FirebaseError, DeleteChunksByPageVariables>): UseDataConnectMutationResult<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useDeleteChunksByPage(dc: DataConnect, options?: useDataConnectMutationOptions<DeleteChunksByPageData, FirebaseError, DeleteChunksByPageVariables>): UseDataConnectMutationResult<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+```
+
+### Variables
+The `DeleteChunksByPage` Mutation requires an argument of type `DeleteChunksByPageVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface DeleteChunksByPageVariables {
+  notionPageId: string;
+}
+```
+### Return Type
+Recall that calling the `DeleteChunksByPage` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `DeleteChunksByPage` Mutation is of type `DeleteChunksByPageData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface DeleteChunksByPageData {
+  kbChunk_deleteMany: number;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `DeleteChunksByPage`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, DeleteChunksByPageVariables } from '@dataconnect/generated';
+import { useDeleteChunksByPage } from '@dataconnect/generated/react'
+
+export default function DeleteChunksByPageComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useDeleteChunksByPage();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useDeleteChunksByPage(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useDeleteChunksByPage(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useDeleteChunksByPage(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useDeleteChunksByPage` Mutation requires an argument of type `DeleteChunksByPageVariables`:
+  const deleteChunksByPageVars: DeleteChunksByPageVariables = {
+    notionPageId: ..., 
+  };
+  mutation.mutate(deleteChunksByPageVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ notionPageId: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(deleteChunksByPageVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.kbChunk_deleteMany);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## InsertKbChunk
+You can execute the `InsertKbChunk` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useInsertKbChunk(options?: useDataConnectMutationOptions<InsertKbChunkData, FirebaseError, InsertKbChunkVariables>): UseDataConnectMutationResult<InsertKbChunkData, InsertKbChunkVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useInsertKbChunk(dc: DataConnect, options?: useDataConnectMutationOptions<InsertKbChunkData, FirebaseError, InsertKbChunkVariables>): UseDataConnectMutationResult<InsertKbChunkData, InsertKbChunkVariables>;
+```
+
+### Variables
+The `InsertKbChunk` Mutation requires an argument of type `InsertKbChunkVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface InsertKbChunkVariables {
+  notionPageId: string;
+  pageTitle: string;
+  pageUrl: string;
+  chunkIndex: number;
+  content: string;
+}
+```
+### Return Type
+Recall that calling the `InsertKbChunk` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `InsertKbChunk` Mutation is of type `InsertKbChunkData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface InsertKbChunkData {
+  kbChunk_insert: KbChunk_Key;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `InsertKbChunk`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, InsertKbChunkVariables } from '@dataconnect/generated';
+import { useInsertKbChunk } from '@dataconnect/generated/react'
+
+export default function InsertKbChunkComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useInsertKbChunk();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useInsertKbChunk(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertKbChunk(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertKbChunk(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useInsertKbChunk` Mutation requires an argument of type `InsertKbChunkVariables`:
+  const insertKbChunkVars: InsertKbChunkVariables = {
+    notionPageId: ..., 
+    pageTitle: ..., 
+    pageUrl: ..., 
+    chunkIndex: ..., 
+    content: ..., 
+  };
+  mutation.mutate(insertKbChunkVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ notionPageId: ..., pageTitle: ..., pageUrl: ..., chunkIndex: ..., content: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(insertKbChunkVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.kbChunk_insert);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## CreateDraft
+You can execute the `CreateDraft` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useCreateDraft(options?: useDataConnectMutationOptions<CreateDraftData, FirebaseError, CreateDraftVariables>): UseDataConnectMutationResult<CreateDraftData, CreateDraftVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useCreateDraft(dc: DataConnect, options?: useDataConnectMutationOptions<CreateDraftData, FirebaseError, CreateDraftVariables>): UseDataConnectMutationResult<CreateDraftData, CreateDraftVariables>;
+```
+
+### Variables
+The `CreateDraft` Mutation requires an argument of type `CreateDraftVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface CreateDraftVariables {
+  ticketId: UUIDString;
+  body: string;
+  model: string;
+  citationsJson: string;
+}
+```
+### Return Type
+Recall that calling the `CreateDraft` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `CreateDraft` Mutation is of type `CreateDraftData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface CreateDraftData {
+  draft_insert: Draft_Key;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `CreateDraft`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, CreateDraftVariables } from '@dataconnect/generated';
+import { useCreateDraft } from '@dataconnect/generated/react'
+
+export default function CreateDraftComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useCreateDraft();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useCreateDraft(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useCreateDraft(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useCreateDraft(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useCreateDraft` Mutation requires an argument of type `CreateDraftVariables`:
+  const createDraftVars: CreateDraftVariables = {
+    ticketId: ..., 
+    body: ..., 
+    model: ..., 
+    citationsJson: ..., 
+  };
+  mutation.mutate(createDraftVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ ticketId: ..., body: ..., model: ..., citationsJson: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(createDraftVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.draft_insert);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## SetDraftRequestedAt
+You can execute the `SetDraftRequestedAt` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useSetDraftRequestedAt(options?: useDataConnectMutationOptions<SetDraftRequestedAtData, FirebaseError, SetDraftRequestedAtVariables>): UseDataConnectMutationResult<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useSetDraftRequestedAt(dc: DataConnect, options?: useDataConnectMutationOptions<SetDraftRequestedAtData, FirebaseError, SetDraftRequestedAtVariables>): UseDataConnectMutationResult<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+```
+
+### Variables
+The `SetDraftRequestedAt` Mutation requires an argument of type `SetDraftRequestedAtVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface SetDraftRequestedAtVariables {
+  id: UUIDString;
+  draftRequestedAt?: TimestampString | null;
+}
+```
+### Return Type
+Recall that calling the `SetDraftRequestedAt` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `SetDraftRequestedAt` Mutation is of type `SetDraftRequestedAtData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface SetDraftRequestedAtData {
+  ticket_update?: Ticket_Key | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `SetDraftRequestedAt`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, SetDraftRequestedAtVariables } from '@dataconnect/generated';
+import { useSetDraftRequestedAt } from '@dataconnect/generated/react'
+
+export default function SetDraftRequestedAtComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useSetDraftRequestedAt();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useSetDraftRequestedAt(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useSetDraftRequestedAt(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useSetDraftRequestedAt(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useSetDraftRequestedAt` Mutation requires an argument of type `SetDraftRequestedAtVariables`:
+  const setDraftRequestedAtVars: SetDraftRequestedAtVariables = {
+    id: ..., 
+    draftRequestedAt: ..., // optional
+  };
+  mutation.mutate(setDraftRequestedAtVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ id: ..., draftRequestedAt: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(setDraftRequestedAtVars, options);
 
   // Then, you can render your component dynamically based on the status of the Mutation.
   if (mutation.isPending) {

@@ -13,6 +13,9 @@ This README will guide you through the process of using the generated JavaScript
   - [*ListTickets*](#listtickets)
   - [*GetTicket*](#getticket)
   - [*GetTicketByThreadId*](#getticketbythreadid)
+  - [*SearchKbChunks*](#searchkbchunks)
+  - [*GetKbPagesByIds*](#getkbpagesbyids)
+  - [*ListKbPageIds*](#listkbpageids)
 - [**Mutations**](#mutations)
   - [*CreateTicket*](#createticket)
   - [*UpdateClassification*](#updateclassification)
@@ -22,6 +25,10 @@ This README will guide you through the process of using the generated JavaScript
   - [*SetTicketStatus*](#setticketstatus)
   - [*AddReply*](#addreply)
   - [*ArchiveTicket*](#archiveticket)
+  - [*DeleteChunksByPage*](#deletechunksbypage)
+  - [*InsertKbChunk*](#insertkbchunk)
+  - [*CreateDraft*](#createdraft)
+  - [*SetDraftRequestedAt*](#setdraftrequestedat)
 
 # Accessing the connector
 A connector is a collection of Queries and Mutations. One SDK is generated for each connector - this SDK is generated for the connector `default`. You can find more information about connectors in the [Data Connect documentation](https://firebase.google.com/docs/data-connect#how-does).
@@ -421,6 +428,331 @@ console.log(data.tickets);
 executeQuery(ref).then((response) => {
   const data = response.data;
   console.log(data.tickets);
+});
+```
+
+## SearchKbChunks
+You can execute the `SearchKbChunks` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+searchKbChunks(vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+
+interface SearchKbChunksRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+}
+export const searchKbChunksRef: SearchKbChunksRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+searchKbChunks(dc: DataConnect, vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+
+interface SearchKbChunksRef {
+  ...
+  (dc: DataConnect, vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+}
+export const searchKbChunksRef: SearchKbChunksRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the searchKbChunksRef:
+```typescript
+const name = searchKbChunksRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `SearchKbChunks` query requires an argument of type `SearchKbChunksVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface SearchKbChunksVariables {
+  query: string;
+  k: number;
+}
+```
+### Return Type
+Recall that executing the `SearchKbChunks` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `SearchKbChunksData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface SearchKbChunksData {
+  kbChunks_embedding_similarity: ({
+    id: UUIDString;
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+    chunkIndex: number;
+    content: string;
+  } & KbChunk_Key)[];
+}
+```
+### Using `SearchKbChunks`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, searchKbChunks, SearchKbChunksVariables } from '@dataconnect/generated';
+
+// The `SearchKbChunks` query requires an argument of type `SearchKbChunksVariables`:
+const searchKbChunksVars: SearchKbChunksVariables = {
+  query: ..., 
+  k: ..., 
+};
+
+// Call the `searchKbChunks()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await searchKbChunks(searchKbChunksVars);
+// Variables can be defined inline as well.
+const { data } = await searchKbChunks({ query: ..., k: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await searchKbChunks(dataConnect, searchKbChunksVars);
+
+console.log(data.kbChunks_embedding_similarity);
+
+// Or, you can use the `Promise` API.
+searchKbChunks(searchKbChunksVars).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks_embedding_similarity);
+});
+```
+
+### Using `SearchKbChunks`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, searchKbChunksRef, SearchKbChunksVariables } from '@dataconnect/generated';
+
+// The `SearchKbChunks` query requires an argument of type `SearchKbChunksVariables`:
+const searchKbChunksVars: SearchKbChunksVariables = {
+  query: ..., 
+  k: ..., 
+};
+
+// Call the `searchKbChunksRef()` function to get a reference to the query.
+const ref = searchKbChunksRef(searchKbChunksVars);
+// Variables can be defined inline as well.
+const ref = searchKbChunksRef({ query: ..., k: ..., });
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = searchKbChunksRef(dataConnect, searchKbChunksVars);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.kbChunks_embedding_similarity);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks_embedding_similarity);
+});
+```
+
+## GetKbPagesByIds
+You can execute the `GetKbPagesByIds` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+getKbPagesByIds(vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+
+interface GetKbPagesByIdsRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+}
+export const getKbPagesByIdsRef: GetKbPagesByIdsRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+getKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+
+interface GetKbPagesByIdsRef {
+  ...
+  (dc: DataConnect, vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+}
+export const getKbPagesByIdsRef: GetKbPagesByIdsRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the getKbPagesByIdsRef:
+```typescript
+const name = getKbPagesByIdsRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface GetKbPagesByIdsVariables {
+  ids: string[];
+}
+```
+### Return Type
+Recall that executing the `GetKbPagesByIds` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `GetKbPagesByIdsData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface GetKbPagesByIdsData {
+  kbChunks: ({
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+  })[];
+}
+```
+### Using `GetKbPagesByIds`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, getKbPagesByIds, GetKbPagesByIdsVariables } from '@dataconnect/generated';
+
+// The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariables`:
+const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
+  ids: ..., 
+};
+
+// Call the `getKbPagesByIds()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await getKbPagesByIds(getKbPagesByIdsVars);
+// Variables can be defined inline as well.
+const { data } = await getKbPagesByIds({ ids: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await getKbPagesByIds(dataConnect, getKbPagesByIdsVars);
+
+console.log(data.kbChunks);
+
+// Or, you can use the `Promise` API.
+getKbPagesByIds(getKbPagesByIdsVars).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks);
+});
+```
+
+### Using `GetKbPagesByIds`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, getKbPagesByIdsRef, GetKbPagesByIdsVariables } from '@dataconnect/generated';
+
+// The `GetKbPagesByIds` query requires an argument of type `GetKbPagesByIdsVariables`:
+const getKbPagesByIdsVars: GetKbPagesByIdsVariables = {
+  ids: ..., 
+};
+
+// Call the `getKbPagesByIdsRef()` function to get a reference to the query.
+const ref = getKbPagesByIdsRef(getKbPagesByIdsVars);
+// Variables can be defined inline as well.
+const ref = getKbPagesByIdsRef({ ids: ..., });
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = getKbPagesByIdsRef(dataConnect, getKbPagesByIdsVars);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.kbChunks);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks);
+});
+```
+
+## ListKbPageIds
+You can execute the `ListKbPageIds` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+listKbPageIds(options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
+
+interface ListKbPageIdsRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<ListKbPageIdsData, undefined>;
+}
+export const listKbPageIdsRef: ListKbPageIdsRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+listKbPageIds(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, undefined>;
+
+interface ListKbPageIdsRef {
+  ...
+  (dc: DataConnect): QueryRef<ListKbPageIdsData, undefined>;
+}
+export const listKbPageIdsRef: ListKbPageIdsRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the listKbPageIdsRef:
+```typescript
+const name = listKbPageIdsRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `ListKbPageIds` query has no variables.
+### Return Type
+Recall that executing the `ListKbPageIds` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `ListKbPageIdsData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface ListKbPageIdsData {
+  kbChunks: ({
+    notionPageId: string;
+  })[];
+}
+```
+### Using `ListKbPageIds`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, listKbPageIds } from '@dataconnect/generated';
+
+
+// Call the `listKbPageIds()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await listKbPageIds();
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await listKbPageIds(dataConnect);
+
+console.log(data.kbChunks);
+
+// Or, you can use the `Promise` API.
+listKbPageIds().then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks);
+});
+```
+
+### Using `ListKbPageIds`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, listKbPageIdsRef } from '@dataconnect/generated';
+
+
+// Call the `listKbPageIdsRef()` function to get a reference to the query.
+const ref = listKbPageIdsRef();
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = listKbPageIdsRef(dataConnect);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.kbChunks);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunks);
 });
 ```
 
@@ -1374,6 +1706,466 @@ const ref = archiveTicketRef({ id: ..., });
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);
 const ref = archiveTicketRef(dataConnect, archiveTicketVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.ticket_update);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.ticket_update);
+});
+```
+
+## DeleteChunksByPage
+You can execute the `DeleteChunksByPage` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+deleteChunksByPage(vars: DeleteChunksByPageVariables): MutationPromise<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+
+interface DeleteChunksByPageRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DeleteChunksByPageVariables): MutationRef<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+}
+export const deleteChunksByPageRef: DeleteChunksByPageRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+deleteChunksByPage(dc: DataConnect, vars: DeleteChunksByPageVariables): MutationPromise<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+
+interface DeleteChunksByPageRef {
+  ...
+  (dc: DataConnect, vars: DeleteChunksByPageVariables): MutationRef<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+}
+export const deleteChunksByPageRef: DeleteChunksByPageRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the deleteChunksByPageRef:
+```typescript
+const name = deleteChunksByPageRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `DeleteChunksByPage` mutation requires an argument of type `DeleteChunksByPageVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface DeleteChunksByPageVariables {
+  notionPageId: string;
+}
+```
+### Return Type
+Recall that executing the `DeleteChunksByPage` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `DeleteChunksByPageData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface DeleteChunksByPageData {
+  kbChunk_deleteMany: number;
+}
+```
+### Using `DeleteChunksByPage`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, deleteChunksByPage, DeleteChunksByPageVariables } from '@dataconnect/generated';
+
+// The `DeleteChunksByPage` mutation requires an argument of type `DeleteChunksByPageVariables`:
+const deleteChunksByPageVars: DeleteChunksByPageVariables = {
+  notionPageId: ..., 
+};
+
+// Call the `deleteChunksByPage()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await deleteChunksByPage(deleteChunksByPageVars);
+// Variables can be defined inline as well.
+const { data } = await deleteChunksByPage({ notionPageId: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await deleteChunksByPage(dataConnect, deleteChunksByPageVars);
+
+console.log(data.kbChunk_deleteMany);
+
+// Or, you can use the `Promise` API.
+deleteChunksByPage(deleteChunksByPageVars).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunk_deleteMany);
+});
+```
+
+### Using `DeleteChunksByPage`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, deleteChunksByPageRef, DeleteChunksByPageVariables } from '@dataconnect/generated';
+
+// The `DeleteChunksByPage` mutation requires an argument of type `DeleteChunksByPageVariables`:
+const deleteChunksByPageVars: DeleteChunksByPageVariables = {
+  notionPageId: ..., 
+};
+
+// Call the `deleteChunksByPageRef()` function to get a reference to the mutation.
+const ref = deleteChunksByPageRef(deleteChunksByPageVars);
+// Variables can be defined inline as well.
+const ref = deleteChunksByPageRef({ notionPageId: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = deleteChunksByPageRef(dataConnect, deleteChunksByPageVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.kbChunk_deleteMany);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunk_deleteMany);
+});
+```
+
+## InsertKbChunk
+You can execute the `InsertKbChunk` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+insertKbChunk(vars: InsertKbChunkVariables): MutationPromise<InsertKbChunkData, InsertKbChunkVariables>;
+
+interface InsertKbChunkRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: InsertKbChunkVariables): MutationRef<InsertKbChunkData, InsertKbChunkVariables>;
+}
+export const insertKbChunkRef: InsertKbChunkRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+insertKbChunk(dc: DataConnect, vars: InsertKbChunkVariables): MutationPromise<InsertKbChunkData, InsertKbChunkVariables>;
+
+interface InsertKbChunkRef {
+  ...
+  (dc: DataConnect, vars: InsertKbChunkVariables): MutationRef<InsertKbChunkData, InsertKbChunkVariables>;
+}
+export const insertKbChunkRef: InsertKbChunkRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the insertKbChunkRef:
+```typescript
+const name = insertKbChunkRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `InsertKbChunk` mutation requires an argument of type `InsertKbChunkVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface InsertKbChunkVariables {
+  notionPageId: string;
+  pageTitle: string;
+  pageUrl: string;
+  chunkIndex: number;
+  content: string;
+}
+```
+### Return Type
+Recall that executing the `InsertKbChunk` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `InsertKbChunkData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface InsertKbChunkData {
+  kbChunk_insert: KbChunk_Key;
+}
+```
+### Using `InsertKbChunk`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, insertKbChunk, InsertKbChunkVariables } from '@dataconnect/generated';
+
+// The `InsertKbChunk` mutation requires an argument of type `InsertKbChunkVariables`:
+const insertKbChunkVars: InsertKbChunkVariables = {
+  notionPageId: ..., 
+  pageTitle: ..., 
+  pageUrl: ..., 
+  chunkIndex: ..., 
+  content: ..., 
+};
+
+// Call the `insertKbChunk()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await insertKbChunk(insertKbChunkVars);
+// Variables can be defined inline as well.
+const { data } = await insertKbChunk({ notionPageId: ..., pageTitle: ..., pageUrl: ..., chunkIndex: ..., content: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await insertKbChunk(dataConnect, insertKbChunkVars);
+
+console.log(data.kbChunk_insert);
+
+// Or, you can use the `Promise` API.
+insertKbChunk(insertKbChunkVars).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunk_insert);
+});
+```
+
+### Using `InsertKbChunk`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, insertKbChunkRef, InsertKbChunkVariables } from '@dataconnect/generated';
+
+// The `InsertKbChunk` mutation requires an argument of type `InsertKbChunkVariables`:
+const insertKbChunkVars: InsertKbChunkVariables = {
+  notionPageId: ..., 
+  pageTitle: ..., 
+  pageUrl: ..., 
+  chunkIndex: ..., 
+  content: ..., 
+};
+
+// Call the `insertKbChunkRef()` function to get a reference to the mutation.
+const ref = insertKbChunkRef(insertKbChunkVars);
+// Variables can be defined inline as well.
+const ref = insertKbChunkRef({ notionPageId: ..., pageTitle: ..., pageUrl: ..., chunkIndex: ..., content: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = insertKbChunkRef(dataConnect, insertKbChunkVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.kbChunk_insert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.kbChunk_insert);
+});
+```
+
+## CreateDraft
+You can execute the `CreateDraft` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+createDraft(vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
+
+interface CreateDraftRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
+}
+export const createDraftRef: CreateDraftRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+createDraft(dc: DataConnect, vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
+
+interface CreateDraftRef {
+  ...
+  (dc: DataConnect, vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
+}
+export const createDraftRef: CreateDraftRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the createDraftRef:
+```typescript
+const name = createDraftRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `CreateDraft` mutation requires an argument of type `CreateDraftVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface CreateDraftVariables {
+  ticketId: UUIDString;
+  body: string;
+  model: string;
+  citationsJson: string;
+}
+```
+### Return Type
+Recall that executing the `CreateDraft` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `CreateDraftData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface CreateDraftData {
+  draft_insert: Draft_Key;
+}
+```
+### Using `CreateDraft`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, createDraft, CreateDraftVariables } from '@dataconnect/generated';
+
+// The `CreateDraft` mutation requires an argument of type `CreateDraftVariables`:
+const createDraftVars: CreateDraftVariables = {
+  ticketId: ..., 
+  body: ..., 
+  model: ..., 
+  citationsJson: ..., 
+};
+
+// Call the `createDraft()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await createDraft(createDraftVars);
+// Variables can be defined inline as well.
+const { data } = await createDraft({ ticketId: ..., body: ..., model: ..., citationsJson: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await createDraft(dataConnect, createDraftVars);
+
+console.log(data.draft_insert);
+
+// Or, you can use the `Promise` API.
+createDraft(createDraftVars).then((response) => {
+  const data = response.data;
+  console.log(data.draft_insert);
+});
+```
+
+### Using `CreateDraft`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, createDraftRef, CreateDraftVariables } from '@dataconnect/generated';
+
+// The `CreateDraft` mutation requires an argument of type `CreateDraftVariables`:
+const createDraftVars: CreateDraftVariables = {
+  ticketId: ..., 
+  body: ..., 
+  model: ..., 
+  citationsJson: ..., 
+};
+
+// Call the `createDraftRef()` function to get a reference to the mutation.
+const ref = createDraftRef(createDraftVars);
+// Variables can be defined inline as well.
+const ref = createDraftRef({ ticketId: ..., body: ..., model: ..., citationsJson: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = createDraftRef(dataConnect, createDraftVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.draft_insert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.draft_insert);
+});
+```
+
+## SetDraftRequestedAt
+You can execute the `SetDraftRequestedAt` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+setDraftRequestedAt(vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+
+interface SetDraftRequestedAtRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SetDraftRequestedAtVariables): MutationRef<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+}
+export const setDraftRequestedAtRef: SetDraftRequestedAtRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+setDraftRequestedAt(dc: DataConnect, vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+
+interface SetDraftRequestedAtRef {
+  ...
+  (dc: DataConnect, vars: SetDraftRequestedAtVariables): MutationRef<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+}
+export const setDraftRequestedAtRef: SetDraftRequestedAtRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the setDraftRequestedAtRef:
+```typescript
+const name = setDraftRequestedAtRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `SetDraftRequestedAt` mutation requires an argument of type `SetDraftRequestedAtVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface SetDraftRequestedAtVariables {
+  id: UUIDString;
+  draftRequestedAt?: TimestampString | null;
+}
+```
+### Return Type
+Recall that executing the `SetDraftRequestedAt` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `SetDraftRequestedAtData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface SetDraftRequestedAtData {
+  ticket_update?: Ticket_Key | null;
+}
+```
+### Using `SetDraftRequestedAt`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, setDraftRequestedAt, SetDraftRequestedAtVariables } from '@dataconnect/generated';
+
+// The `SetDraftRequestedAt` mutation requires an argument of type `SetDraftRequestedAtVariables`:
+const setDraftRequestedAtVars: SetDraftRequestedAtVariables = {
+  id: ..., 
+  draftRequestedAt: ..., // optional
+};
+
+// Call the `setDraftRequestedAt()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await setDraftRequestedAt(setDraftRequestedAtVars);
+// Variables can be defined inline as well.
+const { data } = await setDraftRequestedAt({ id: ..., draftRequestedAt: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await setDraftRequestedAt(dataConnect, setDraftRequestedAtVars);
+
+console.log(data.ticket_update);
+
+// Or, you can use the `Promise` API.
+setDraftRequestedAt(setDraftRequestedAtVars).then((response) => {
+  const data = response.data;
+  console.log(data.ticket_update);
+});
+```
+
+### Using `SetDraftRequestedAt`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, setDraftRequestedAtRef, SetDraftRequestedAtVariables } from '@dataconnect/generated';
+
+// The `SetDraftRequestedAt` mutation requires an argument of type `SetDraftRequestedAtVariables`:
+const setDraftRequestedAtVars: SetDraftRequestedAtVariables = {
+  id: ..., 
+  draftRequestedAt: ..., // optional
+};
+
+// Call the `setDraftRequestedAtRef()` function to get a reference to the mutation.
+const ref = setDraftRequestedAtRef(setDraftRequestedAtVars);
+// Variables can be defined inline as well.
+const ref = setDraftRequestedAtRef({ id: ..., draftRequestedAt: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = setDraftRequestedAtRef(dataConnect, setDraftRequestedAtVars);
 
 // Call `executeMutation()` on the reference to execute the mutation.
 // You can use the `await` keyword to wait for the promise to resolve.
