@@ -1,7 +1,7 @@
 # Instaclause Support Hub — Implementation Plan
 
 **Companion to:** [PRD.md](PRD.md)
-**Status:** In progress — Phase 0 ✅ done, Phase 1 ✅ effectively done, Phase 2 (auth + claim) ✅ done early; Phases 3–5 not started
+**Status:** In progress — Phase 0 ✅ done, Phase 1 ✅ effectively done, Phase 2 (auth + claim) ✅ done early, Phase 3 (n8n classifier) ✅ done, Phase 4 ✅ P4-M1 + P4-M2 done 2026-06-12 (P4-M3 feedback loop ⬜); Phase 5 ⬜ not started
 **Author:** Claude (planning pass; status updated against the code 2026-06-06)
 **Date:** 2026-06-06 (status snapshot added)
 **Scope:** A **Phase 0 foundation** plus all five product phases. **Phase 0 (foundation) and Phase 1 (the classic inbox) are detailed to build-ready depth;** Phases 2–5 are planned at milestone depth and tightened when each one starts. **Phase 5 (HubSpot contact enrichment) also has its own step-level build doc:** [HUBSPOT_CONTACT_ENRICHMENT.md](HUBSPOT_CONTACT_ENRICHMENT.md).
@@ -66,8 +66,9 @@ knowledge base, or HubSpot enrichment.
         │
         └─► Reply in-thread (sends as the mailbox) ──► resolve      ✅
   ───────────────────────────────────────────────────────────────
-   NOT built yet:  AI triage ⬜ · AI drafts ⬜ · knowledge base ⬜
-                   · HubSpot contact panel ⬜
+   Since added:   AI triage ✅ (n8n classifier) · knowledge base ✅ · AI drafts ✅
+                   (Copilot tab, minimal UI) — NOT built yet: HubSpot panel ⬜,
+                   automatic ingestion ⬜, draft feedback loop ⬜
 ```
 
 **Where reality differs from this plan (read these — they matter):**
@@ -528,21 +529,31 @@ are untouched.
 (the ≥90% gate is *not* enforced now — revisit when a labeled set exists); automatic ingestion (Sync stays manual —
 n8n does classification only); legal-only access control (Legal is just a filter); spam auto-archive.
 
-### Phase 4 — AI drafts + knowledge base ⬜ not started *(prereq: Phase 3; Open Q#7 Notion KB)*
+### Phase 4 — AI drafts + knowledge base 🚧 P4-M1 + P4-M2 ✅ done (2026-06-12); P4-M3 ⬜ *(prereq: Phase 3; Open Q#7 Notion KB)*
 
-> Nothing built. The `TicketReply.draftUsed` / `draftEdited` feedback flags exist (always `false` today) but there is
-> no Draft table, no `KbChunk` / vector table, and no RAG pipeline yet.
+> 🔁 **Built 2026-06-12, with two deliberate deviations from the original sketch.** (a) **Embeddings use Data
+> Connect's built-in Vertex AI `_embed`** (`text-embedding-005`, 768-dim, EU region) instead of OpenAI — zero new
+> secrets, and the same pinned model on insert + query (verified working through the emulator, which proxies
+> `_embed` to real Vertex AI). (b) **The KB sync and the draft prompt live in n8n** (PM-owned:
+> `docs/n8n/kb-sync.workflow.json` every 6 h + manual, `docs/n8n/draft-writer.workflow.json`), while chunking,
+> embedding, storage, retrieval, and citation validation live in the app (`lib/kb.ts`, `lib/drafts.ts`,
+> `/api/internal/kb`). Drafts surface in the **minimal UI's Copilot tab** (draft + "Grounded in" citations +
+> Use-this-draft / Regenerate); auto-drafting fires after a non-spam classify callback, deduped via
+> `Ticket.draftRequestedAt`. Citations returned by n8n are re-resolved against our own `KbChunk` table — unknown
+> ids are dropped. The classic UI's Copilot tab remains a skeleton by decision.
 
-**P4-M1 — KB sync.** Notion → fetch changed pages → chunk (~500–800 tokens, ~10% overlap, carry page id/title/url) →
+**P4-M1 — KB sync.** ✅ *(shape changed: n8n fetches whole pages; the app chunks ~650 tok / 10% overlap, embeds via `_embed`, prunes deleted pages by full id list)*
+~~Original sketch:~~ Notion → fetch changed pages → chunk (~500–800 tokens, ~10% overlap, carry page id/title/url) →
 embed (OpenAI `text-embedding-3-small`) → `deleteChunksByPage` + `insertKbChunks` (AD-8). Schedule ~15 min + Notion
 page-update webhook. Decide build-vs-n8n here (§5.4). **Done when:** editing a Notion page changes `KbChunk` rows
 within 15 min; `searchKbChunks` returns sensible top-k.
 
-**P4-M2 — RAG drafts.** After classify (non-spam): embed ticket → `searchKbChunks(k≈6)` → Gemini
+**P4-M2 — RAG drafts.** ✅ *(as planned, except the draft prompt runs in n8n and drafting also has a manual Copilot-tab button; minimal UI only)*
+~~Original sketch:~~ After classify (non-spam): embed ticket → `searchKbChunks(k≈6)` → Gemini
 (`gemini-2.5-pro`) draft with citations → `createDraft`. Editable draft + citations panel on the detail view; human
 still sends. **Done when:** every non-spam ticket has a non-empty draft on open (PRD Draft acceptance).
 
-**P4-M3 — Feedback loop.** Capture used-as-is / edited / discarded (diff sent body vs. stored draft); admin review of
+**P4-M3 — Feedback loop.** ⬜ deliberately out of scope for the 2026-06-12 build. Capture used-as-is / edited / discarded (diff sent body vs. stored draft); admin review of
 good answers; KB-gap surfacing. **Done when:** feedback signal recorded per send; admin can flag good answers.
 
 ### Phase 5 — HubSpot contact enrichment ⬜ not started *(prereq: Phase 1 inbox only; Open Q#8 HubSpot token)*
