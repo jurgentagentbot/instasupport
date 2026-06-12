@@ -690,12 +690,7 @@ function ContactPanel({
           {tag ? (
             <span className="mb-loz mb-loz--tag">{tag.t}</span>
           ) : (
-            <button
-              className="mb-loz mb-loz--open"
-              style={{ border: 'none', cursor: 'pointer' }}
-              disabled={classifying}
-              onClick={() => onClassify(conv.id)}
-            >
+            <button className="mb-cbtn" disabled={classifying} onClick={() => onClassify(conv.id)}>
               {classifying ? 'Classifying…' : 'Classify'}
             </button>
           )}
