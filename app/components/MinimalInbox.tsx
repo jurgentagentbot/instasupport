@@ -43,6 +43,9 @@ const ICONS: Record<string, string> = {
     '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
   logout:
     '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  sparkle:
+    '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 14.5l.9 2.3 2.1.9-2.1.9-.9 2.4-.9-2.4-2.1-.9 2.1-.9z"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
 };
 
 function MIcon({ name, className }: { name: string; className?: string }) {
@@ -103,7 +106,17 @@ export interface MinimalInboxProps {
   onResolve: (id: string) => void;
   onReopen: (id: string) => void;
   onSend: (id: string, body: string) => Promise<void>;
+  onDraft: (id: string) => Promise<void>;
+  onRefresh: () => Promise<void> | void;
   onSignOut: () => void;
+}
+
+// "Use this draft" hand-off from the Copilot tab to the composer. The nonce
+// makes each click distinct, so re-using the same draft twice still re-seeds.
+interface DraftSeed {
+  ticketId: string;
+  text: string;
+  nonce: number;
 }
 
 export default function MinimalInbox({
@@ -117,10 +130,13 @@ export default function MinimalInbox({
   onResolve,
   onReopen,
   onSend,
+  onDraft,
+  onRefresh,
   onSignOut,
 }: MinimalInboxProps) {
   const [tab, setTab] = useState<Tab>('all');
   const [cursorId, setCursorId] = useState<string | null>(null);
+  const [draftSeed, setDraftSeed] = useState<DraftSeed | null>(null);
 
   // The conversations visible under the current tab, newest first. Resolved
   // tickets live only under the Resolved tab; the others show open work.
@@ -246,6 +262,7 @@ export default function MinimalInbox({
           <ThreadView
             conv={active!}
             currentUser={currentUser}
+            seed={draftSeed}
             onBack={onBack}
             onResolve={onResolve}
             onReopen={onReopen}
@@ -256,7 +273,16 @@ export default function MinimalInbox({
 
       {/* contact panel */}
       <aside className="minb-pane mb-contact">
-        <ContactPanel conv={active ?? items[0] ?? null} currentUser={currentUser} claiming={claiming} onClaim={onClaim} />
+        <ContactPanel
+          conv={active ?? items[0] ?? null}
+          currentUser={currentUser}
+          claiming={claiming}
+          composerOpen={view === 'thread'}
+          onClaim={onClaim}
+          onDraft={onDraft}
+          onRefresh={onRefresh}
+          onUseDraft={(ticketId, text) => setDraftSeed({ ticketId, text, nonce: Date.now() })}
+        />
         <div className="mb-contact__foot">
           <span className="brand">Instaclause Support</span>
           <div className="utils">
@@ -363,6 +389,7 @@ function ListView({
 function ThreadView({
   conv,
   currentUser,
+  seed,
   onBack,
   onResolve,
   onReopen,
@@ -370,6 +397,7 @@ function ThreadView({
 }: {
   conv: Conversation;
   currentUser: { email: string; name: string };
+  seed: DraftSeed | null;
   onBack: () => void;
   onResolve: (id: string) => void;
   onReopen: (id: string) => void;
@@ -379,6 +407,7 @@ function ThreadView({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const msgsRef = useRef<HTMLDivElement>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
   const resolved = isResolved(conv);
 
   // Reset the composer and scroll to top when switching tickets.
@@ -387,6 +416,24 @@ function ThreadView({
     setError(null);
     if (msgsRef.current) msgsRef.current.scrollTop = 0;
   }, [conv.id]);
+
+  // "Use this draft" in the Copilot tab: drop the draft text into the composer
+  // (keyed on the nonce so clicking again re-seeds even with the same text).
+  useEffect(() => {
+    if (seed && seed.ticketId === conv.id) {
+      setReply(seed.text);
+      replyRef.current?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed?.nonce]);
+
+  // Auto-grow the composer with its content (AI drafts span paragraphs).
+  useEffect(() => {
+    const el = replyRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [reply]);
 
   async function send() {
     const body = reply.trim();
@@ -441,8 +488,9 @@ function ThreadView({
           <div style={{ maxWidth: 860, margin: '0 auto 8px', color: 'var(--error)', fontSize: 13 }}>{error}</div>
         )}
         <div className="mb-composer__inner">
-          <input
-            type="text"
+          <textarea
+            ref={replyRef}
+            rows={1}
             value={reply}
             placeholder={`Reply to ${conv.name.split(' ')[0]}`}
             disabled={sending}
@@ -521,13 +569,22 @@ function ContactPanel({
   conv,
   currentUser,
   claiming,
+  composerOpen,
   onClaim,
+  onDraft,
+  onRefresh,
+  onUseDraft,
 }: {
   conv: Conversation | null;
   currentUser: { email: string; name: string };
   claiming: boolean;
+  composerOpen: boolean;
   onClaim: (id: string) => void;
+  onDraft: (id: string) => Promise<void>;
+  onRefresh: () => Promise<void> | void;
+  onUseDraft: (ticketId: string, text: string) => void;
 }) {
+  const [panelTab, setPanelTab] = useState<'contact' | 'copilot'>('contact');
   if (!conv) return <div className="mb-contact__scroll" />;
   const idx = Math.max(0, conv.name.charCodeAt(0)) % AV.length;
   const a = AV[idx];
@@ -535,8 +592,41 @@ function ContactPanel({
   const assignee = conv.assignedToMe ? currentUser.name : conv.assigned ? 'Claimed' : 'Unassigned';
   const tag = conv.tags[0];
 
+  const tabs = (
+    <div className="mb-ptabs">
+      <button
+        className={`mb-ptab ${panelTab === 'contact' ? 'is-active' : ''}`}
+        onClick={() => setPanelTab('contact')}
+      >
+        Contact
+      </button>
+      <button
+        className={`mb-ptab ${panelTab === 'copilot' ? 'is-active' : ''}`}
+        onClick={() => setPanelTab('copilot')}
+      >
+        <MIcon name="sparkle" /> Copilot
+      </button>
+    </div>
+  );
+
+  if (panelTab === 'copilot') {
+    return (
+      <div className="mb-contact__scroll">
+        {tabs}
+        <CopilotTab
+          conv={conv}
+          composerOpen={composerOpen}
+          onDraft={onDraft}
+          onRefresh={onRefresh}
+          onUseDraft={onUseDraft}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mb-contact__scroll">
+      {tabs}
       <div className="mb-contact__name">{conv.name}</div>
       <div className="mb-contact__email">
         <span className="mb-av" style={{ background: a.bg, color: a.fg }}>
@@ -623,6 +713,137 @@ function ContactPanel({
             <span className="v">{conv.contact.phone}</span>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* ===================== Copilot tab ===================== */
+// The AI draft for the selected ticket. Drafts are generated by the n8n
+// draft-writer (automatically after classification, or via the button here) and
+// arrive asynchronously: while a request is in flight (draftRequestedAt set,
+// cleared again when the draft is stored) this tab polls for the result. The
+// draft is plain text only — a human reads, edits, and sends it.
+const DRAFTING_TIMEOUT_MS = 2 * 60_000; // after this, assume the request died
+const DRAFTING_POLL_MS = 4_000;
+
+function CopilotTab({
+  conv,
+  composerOpen,
+  onDraft,
+  onRefresh,
+  onUseDraft,
+}: {
+  conv: Conversation;
+  composerOpen: boolean;
+  onDraft: (id: string) => Promise<void>;
+  onRefresh: () => Promise<void> | void;
+  onUseDraft: (ticketId: string, text: string) => void;
+}) {
+  const [requesting, setRequesting] = useState(false);
+  const draft = conv.draft;
+  const drafting =
+    !!conv.draftRequestedAt && Date.now() - conv.draftRequestedAt < DRAFTING_TIMEOUT_MS;
+
+  // While a draft is being written, poll so it appears without a manual refresh.
+  // Stops by itself when the draft lands (the stamp is cleared server-side) or
+  // when the request goes stale (n8n down → the button comes back).
+  useEffect(() => {
+    if (!drafting) return;
+    const t = setInterval(() => onRefresh(), DRAFTING_POLL_MS);
+    return () => clearInterval(t);
+  }, [drafting, onRefresh]);
+
+  async function request() {
+    if (requesting) return;
+    setRequesting(true);
+    try {
+      await onDraft(conv.id);
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  const busy = requesting || drafting;
+
+  if (!draft) {
+    return (
+      <div className="mb-copilot">
+        {busy ? (
+          <>
+            <span className="mb-spin" />
+            <div className="mb-copilot__lead">Drafting a reply…</div>
+            <div className="mb-copilot__sub">
+              The AI is reading this email and the knowledge base. The draft appears here in a few
+              seconds.
+            </div>
+          </>
+        ) : (
+          <>
+            <MIcon name="sparkle" className="mb-copilot__spark" />
+            <div className="mb-copilot__lead">No draft yet</div>
+            <div className="mb-copilot__sub">
+              Ask the AI to draft a reply to {conv.name.split(' ')[0]}, grounded in the help docs.
+              You review and send — nothing goes out by itself.
+            </div>
+            <button className="mb-cbtn" onClick={request}>
+              <MIcon name="sparkle" /> Draft a reply
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-copilot mb-copilot--draft">
+      <div className="mb-copilot__body">
+        {draft.body
+          .split(/\n{2,}/)
+          .filter(Boolean)
+          .map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+      </div>
+
+      {draft.citations.length > 0 && (
+        <div className="mb-copilot__cites">
+          <div className="mb-copilot__citehead">
+            <MIcon name="book" /> Grounded in
+          </div>
+          {draft.citations.map((c) => (
+            <a key={c.notionPageId} href={c.pageUrl} target="_blank" rel="noopener noreferrer">
+              {c.pageTitle}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div className="mb-copilot__meta">
+        {draft.model} ·{' '}
+        {new Date(draft.createdAt).toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })}
+        {busy && (
+          <span className="mb-copilot__redraft">
+            <span className="mb-spin mb-spin--sm" /> writing a new draft…
+          </span>
+        )}
+      </div>
+
+      <div className="mb-copilot__acts">
+        <button
+          className="mb-cbtn"
+          disabled={busy || !composerOpen}
+          title={composerOpen ? 'Copy the draft into the reply box' : 'Open the ticket first'}
+          onClick={() => onUseDraft(conv.id, draft.body)}
+        >
+          Use this draft
+        </button>
+        <button className="mb-cbtn mb-cbtn--ghost" disabled={busy} onClick={request}>
+          <MIcon name="refresh" /> Regenerate
+        </button>
       </div>
     </div>
   );
