@@ -100,9 +100,11 @@ export interface MinimalInboxProps {
   currentUser: { email: string; name: string };
   activeId: string | null;
   claiming: boolean;
+  classifying: boolean;
   onSelect: (id: string) => void;
   onBack: () => void;
   onClaim: (id: string) => void;
+  onClassify: (id: string) => void;
   onResolve: (id: string) => void;
   onReopen: (id: string) => void;
   onSend: (id: string, body: string) => Promise<void>;
@@ -124,9 +126,11 @@ export default function MinimalInbox({
   currentUser,
   activeId,
   claiming,
+  classifying,
   onSelect,
   onBack,
   onClaim,
+  onClassify,
   onResolve,
   onReopen,
   onSend,
@@ -277,8 +281,10 @@ export default function MinimalInbox({
           conv={active ?? items[0] ?? null}
           currentUser={currentUser}
           claiming={claiming}
+          classifying={classifying}
           composerOpen={view === 'thread'}
           onClaim={onClaim}
+          onClassify={onClassify}
           onDraft={onDraft}
           onRefresh={onRefresh}
           onUseDraft={(ticketId, text) => setDraftSeed({ ticketId, text, nonce: Date.now() })}
@@ -569,8 +575,10 @@ function ContactPanel({
   conv,
   currentUser,
   claiming,
+  classifying,
   composerOpen,
   onClaim,
+  onClassify,
   onDraft,
   onRefresh,
   onUseDraft,
@@ -578,8 +586,10 @@ function ContactPanel({
   conv: Conversation | null;
   currentUser: { email: string; name: string };
   claiming: boolean;
+  classifying: boolean;
   composerOpen: boolean;
   onClaim: (id: string) => void;
+  onClassify: (id: string) => void;
   onDraft: (id: string) => Promise<void>;
   onRefresh: () => Promise<void> | void;
   onUseDraft: (ticketId: string, text: string) => void;
@@ -673,14 +683,23 @@ function ContactPanel({
             <span className="v">Normal</span>
           )}
         </div>
-        {tag && (
-          <div className="mb-cmeta__row">
-            <span className="k">
-              <MIcon name="tag" /> Classification
-            </span>
+        <div className="mb-cmeta__row">
+          <span className="k">
+            <MIcon name="tag" /> Classification
+          </span>
+          {tag ? (
             <span className="mb-loz mb-loz--tag">{tag.t}</span>
-          </div>
-        )}
+          ) : (
+            <button
+              className="mb-loz mb-loz--open"
+              style={{ border: 'none', cursor: 'pointer' }}
+              disabled={classifying}
+              onClick={() => onClassify(conv.id)}
+            >
+              {classifying ? 'Classifying…' : 'Classify'}
+            </button>
+          )}
+        </div>
         {conv.contact.role && (
           <div className="mb-cmeta__row">
             <span className="k">
