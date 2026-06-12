@@ -168,6 +168,7 @@ export default function MinimalInbox({
 
   const active = activeId ? data.find((c) => c.id === activeId) ?? null : null;
   const view: 'list' | 'thread' = active ? 'thread' : 'list';
+  const panelConv = active ?? (cursorId ? data.find((c) => c.id === cursorId) : null) ?? items[0] ?? null;
 
   // Keep the keyboard cursor on a valid row as the tab/list changes.
   useEffect(() => {
@@ -279,7 +280,7 @@ export default function MinimalInbox({
       {/* contact panel */}
       <aside className="minb-pane mb-contact">
         <ContactPanel
-          conv={active ?? items[0] ?? null}
+          conv={panelConv}
           currentUser={currentUser}
           claiming={claiming}
           classifying={classifying}
