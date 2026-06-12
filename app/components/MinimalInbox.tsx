@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AV, Conversation, Message } from '@/lib/mockData';
+import SecondaryButton from './SecondaryButton';
 
 // Inline line-icons (ported subset of the prototype's set). Self-contained so
 // the minimal layout doesn't depend on the app's Material-style Icon component.
@@ -690,9 +691,9 @@ function ContactPanel({
           {tag ? (
             <span className="mb-loz mb-loz--tag">{tag.t}</span>
           ) : (
-            <button className="mb-cbtn" disabled={classifying} onClick={() => onClassify(conv.id)}>
+            <SecondaryButton disabled={classifying} onClick={() => onClassify(conv.id)}>
               {classifying ? 'Classifying…' : 'Classify'}
-            </button>
+            </SecondaryButton>
           )}
         </div>
         {conv.contact.role && (
