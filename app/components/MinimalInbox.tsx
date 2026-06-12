@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AV, Conversation, Message } from '@/lib/mockData';
+import SecondaryButton from './SecondaryButton';
 
 // Inline line-icons (ported subset of the prototype's set). Self-contained so
 // the minimal layout doesn't depend on the app's Material-style Icon component.
@@ -167,6 +168,7 @@ export default function MinimalInbox({
 
   const active = activeId ? data.find((c) => c.id === activeId) ?? null : null;
   const view: 'list' | 'thread' = active ? 'thread' : 'list';
+  const panelConv = active ?? (cursorId ? data.find((c) => c.id === cursorId) : null) ?? items[0] ?? null;
 
   // Keep the keyboard cursor on a valid row as the tab/list changes.
   useEffect(() => {
@@ -278,7 +280,7 @@ export default function MinimalInbox({
       {/* contact panel */}
       <aside className="minb-pane mb-contact">
         <ContactPanel
-          conv={active ?? items[0] ?? null}
+          conv={panelConv}
           currentUser={currentUser}
           claiming={claiming}
           classifying={classifying}
@@ -690,14 +692,9 @@ function ContactPanel({
           {tag ? (
             <span className="mb-loz mb-loz--tag">{tag.t}</span>
           ) : (
-            <button
-              className="mb-loz mb-loz--open"
-              style={{ border: 'none', cursor: 'pointer' }}
-              disabled={classifying}
-              onClick={() => onClassify(conv.id)}
-            >
+            <SecondaryButton disabled={classifying} onClick={() => onClassify(conv.id)}>
               {classifying ? 'Classifying…' : 'Classify'}
-            </button>
+            </SecondaryButton>
           )}
         </div>
         {conv.contact.role && (
