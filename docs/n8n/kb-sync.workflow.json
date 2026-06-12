@@ -1,0 +1,287 @@
+{
+  "name": "KB Sync - Notion to App - Phase 4",
+  "nodes": [
+    {
+      "id": "b2f0e2d3-1111-4b01-9c01-000000000001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [220, 220],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "b2f0e2d3-2222-4b02-9c02-000000000002",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [220, 400],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "b2f0e2d3-3333-4b03-9c03-000000000003",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "position": [440, 300],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "appBaseUrl",
+              "type": "string",
+              "value": "http://host.docker.internal:4000"
+            },
+            {
+              "id": "cfg-secret",
+              "name": "internalSecret",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "b2f0e2d3-4444-4b04-9c04-000000000004",
+      "name": "List Pages",
+      "type": "n8n-nodes-base.notion",
+      "position": [640, 300],
+      "parameters": {
+        "resource": "page",
+        "operation": "search",
+        "text": "",
+        "returnAll": true,
+        "simple": false,
+        "options": {}
+      },
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_YOUR_NOTION_CRED",
+          "name": "Notion KB integration"
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "b2f0e2d3-5555-4b05-9c05-000000000005",
+      "name": "Only Pages",
+      "type": "n8n-nodes-base.filter",
+      "position": [840, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "only-page-objects",
+              "leftValue": "={{ $json.object }}",
+              "rightValue": "page",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "not-archived",
+              "leftValue": "={{ $json.archived }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "false", "singleValue": true }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "b2f0e2d3-6666-4b06-9c06-000000000006",
+      "name": "Get Page Blocks",
+      "type": "n8n-nodes-base.notion",
+      "position": [1040, 300],
+      "parameters": {
+        "resource": "block",
+        "operation": "getAll",
+        "blockId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "returnAll": true,
+        "fetchNestedBlocks": true
+      },
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_YOUR_NOTION_CRED",
+          "name": "Notion KB integration"
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "b2f0e2d3-7777-4b07-9c07-000000000007",
+      "name": "Build Page Text",
+      "type": "n8n-nodes-base.code",
+      "position": [1240, 300],
+      "parameters": {
+        "jsCode": "// One item out per Notion page: { notionPageId, pageTitle, pageUrl, content }.\n// The app does the careful work (chunking, embeddings, storage); this node only\n// turns 'a pile of blocks' back into 'one text per page'.\nconst pages = $('Only Pages').all().map((p) => p.json);\n\n// A page's title is whichever property has type \"title\" (its name varies).\nfunction titleOf(page) {\n  for (const prop of Object.values(page.properties ?? {})) {\n    if (prop && prop.type === 'title') {\n      return (prop.title ?? []).map((t) => t.plain_text).join('') || 'Untitled';\n    }\n  }\n  return 'Untitled';\n}\n\n// Collect every plain_text anywhere in a block, whatever its type (paragraph,\n// heading, bullet, toggle, …) — robust against the many Notion block shapes.\nfunction collectText(value, out) {\n  if (Array.isArray(value)) {\n    for (const v of value) collectText(v, out);\n    return;\n  }\n  if (value && typeof value === 'object') {\n    if (typeof value.plain_text === 'string') out.push(value.plain_text);\n    for (const v of Object.values(value)) collectText(v, out);\n  }\n}\n\n// Group blocks by their page: top-level blocks say so themselves\n// (parent.page_id); nested blocks fall back to n8n's input pairing.\nconst textsByPage = new Map(pages.map((p) => [p.id, []]));\nfor (const item of $input.all()) {\n  const block = item.json;\n  let pageId = block.parent && block.parent.page_id ? block.parent.page_id : null;\n  if (!pageId && item.pairedItem != null) {\n    const idx = typeof item.pairedItem === 'object' ? item.pairedItem.item : item.pairedItem;\n    pageId = pages[idx] ? pages[idx].id : null;\n  }\n  if (!pageId || !textsByPage.has(pageId)) continue;\n  const parts = [];\n  collectText(block, parts);\n  if (parts.length) textsByPage.get(pageId).push(parts.join(' '));\n}\n\nconst out = [];\nfor (const page of pages) {\n  const content = (textsByPage.get(page.id) ?? []).join('\\n\\n').trim();\n  if (!content) continue; // empty pages are skipped (and pruned by the last step)\n  out.push({\n    json: {\n      notionPageId: page.id,\n      pageTitle: titleOf(page),\n      pageUrl: page.url,\n      content,\n    },\n  });\n}\nreturn out;"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "b2f0e2d3-8888-4b08-9c08-000000000008",
+      "name": "Upsert Page in App",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1460, 300],
+      "parameters": {
+        "url": "={{ $('Config').first().json.appBaseUrl }}/api/internal/kb",
+        "method": "POST",
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'kb-upsert', notionPageId: $json.notionPageId, pageTitle: $json.pageTitle, pageUrl: $json.pageUrl, content: $json.content }) }}",
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            {
+              "name": "x-internal-secret",
+              "value": "={{ $('Config').first().json.internalSecret }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false,
+      "typeVersion": 4.2
+    },
+    {
+      "id": "b2f0e2d3-9999-4b09-9c09-000000000009",
+      "name": "Prune Deleted Pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1680, 300],
+      "executeOnce": true,
+      "parameters": {
+        "url": "={{ $('Config').first().json.appBaseUrl }}/api/internal/kb",
+        "method": "POST",
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'kb-prune', keepPageIds: $('Build Page Text').all().map((i) => i.json.notionPageId) }) }}",
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            {
+              "name": "x-internal-secret",
+              "value": "={{ $('Config').first().json.internalSecret }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false,
+      "typeVersion": 4.2
+    },
+    {
+      "id": "b2f0e2d3-aaaa-4b10-9c10-000000000010",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [180, 40],
+      "parameters": {
+        "width": 800,
+        "height": 170,
+        "content": "## KB Sync (Phase 4, P4-M1)\nCopies the Notion knowledge base into the app's database so AI drafts can search it.\n\nRuns **every 6 hours** (plus the manual trigger for \"I just edited a page, sync now\").\nFor each page shared with the integration: fetch its text → POST it to the app, which slices,\nembeds, and stores it. The final step sends the full page-id list so the app can **prune**\nchunks of pages that were deleted or un-shared in Notion (no ghost citations)."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "b2f0e2d3-bbbb-4b11-9c11-000000000011",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [600, 480],
+      "parameters": {
+        "width": 400,
+        "height": 230,
+        "content": "### Setup (one-time, PM-owned)\n1. In Notion: Settings → Connections → **Develop or manage integrations** → create an **internal** integration (read-only capabilities are enough). Copy its secret.\n2. In n8n: create a **Notion API** credential with that secret and bind it on both Notion nodes.\n3. In Notion: open the KB's top page → ••• → **Connections** → add your integration. Every page (and sub-page) shared this way IS the knowledge base — sharing a page adds it to the KB, un-sharing removes it on the next sync.\n\nThe Notion secret lives ONLY here in n8n — never in the app."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "b2f0e2d3-cccc-4b12-9c12-000000000012",
+      "name": "Sticky Note - Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [340, 480],
+      "parameters": {
+        "width": 240,
+        "height": 230,
+        "content": "### Config (dev ↔ cloud)\nSame convention as the classifier:\n\n- **Local dev:** `appBaseUrl = http://host.docker.internal:4000`, `internalSecret` empty.\n- **Cloud:** your app domain + the shared secret."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "b2f0e2d3-dddd-4b13-9c13-000000000013",
+      "name": "Sticky Note - Self Test",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1380, 480],
+      "parameters": {
+        "width": 420,
+        "height": 230,
+        "content": "### Self-test (no Notion needed)\nWith the local app + Data Connect emulator running:\n\n```\ncurl -s -X POST http://localhost:4000/api/internal/kb \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"action\":\"kb-upsert\",\"notionPageId\":\"test-page\",\"pageTitle\":\"Test\",\"pageUrl\":\"https://www.notion.so/test\",\"content\":\"Refunds are issued within 14 days.\"}'\n```\n\n`{\"notionPageId\":\"test-page\",\"chunks\":1}` ⇒ the doorway works.\nThen check retrieval: `npx tsx scripts/kb-search.ts \"do I get my money back\"`."
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Manual Trigger": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "List Pages", "type": "main", "index": 0 }]]
+    },
+    "List Pages": {
+      "main": [[{ "node": "Only Pages", "type": "main", "index": 0 }]]
+    },
+    "Only Pages": {
+      "main": [[{ "node": "Get Page Blocks", "type": "main", "index": 0 }]]
+    },
+    "Get Page Blocks": {
+      "main": [[{ "node": "Build Page Text", "type": "main", "index": 0 }]]
+    },
+    "Build Page Text": {
+      "main": [[{ "node": "Upsert Page in App", "type": "main", "index": 0 }]]
+    },
+    "Upsert Page in App": {
+      "main": [[{ "node": "Prune Deleted Pages", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
