@@ -212,6 +212,24 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     }
   }
 
+  // Ask the n8n draft-writer for an AI reply draft (the Copilot tab's button).
+  // Like classify, the draft arrives asynchronously via the internal callback;
+  // refreshing right away picks up the "Drafting…" stamp so the tab shows
+  // progress, and the Copilot tab keeps polling until the draft lands.
+  async function handleDraft(ticketId: string) {
+    const res = await fetch('/api/tickets/draft', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ticketId }),
+    });
+    if (!res.ok) {
+      const { error } = await res.json().catch(() => ({ error: 'request failed' }));
+      alert(`Couldn't request a draft: ${error}`);
+      return;
+    }
+    await loadTickets();
+  }
+
   // Sign out: drop the server cookie and the Firebase session, then go to /login.
   async function handleSignOut() {
     try {
@@ -438,6 +456,8 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         onResolve={(id) => handleStatusChange(id, 'resolved')}
         onReopen={(id) => handleStatusChange(id, 'open')}
         onSend={handleSend}
+        onDraft={handleDraft}
+        onRefresh={loadTickets}
         onSignOut={handleSignOut}
       />
     );

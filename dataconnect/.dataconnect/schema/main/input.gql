@@ -1,4 +1,16 @@
 """
+✨ `Draft_KeyOutput` returns the primary key fields of table type `Draft`.
+
+It has the same format as `Draft_Key`, but is only used as mutation return value.
+"""
+scalar Draft_KeyOutput
+"""
+✨ `KbChunk_KeyOutput` returns the primary key fields of table type `KbChunk`.
+
+It has the same format as `KbChunk_Key`, but is only used as mutation return value.
+"""
+scalar KbChunk_KeyOutput
+"""
 ✨ `Ticket_KeyOutput` returns the primary key fields of table type `Ticket`.
 
 It has the same format as `Ticket_Key`, but is only used as mutation return value.
@@ -10,6 +22,628 @@ scalar Ticket_KeyOutput
 It has the same format as `TicketReply_Key`, but is only used as mutation return value.
 """
 scalar TicketReply_KeyOutput
+"""
+✨ Generated data input type for table 'Draft'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input Draft_Data {
+  """
+  ✨ Generated from Field `Draft`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Draft`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`ticketId` of type `UUID!`
+  """
+  ticketId: UUID
+  """
+  ✨ `_expr` server value variant of `ticketId` (✨ Generated from Field `Draft`.`ticketId` of type `UUID!`)
+  """
+  ticketId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`ticket` of type `Ticket!`
+  """
+  ticket: Ticket_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`body` of type `String!`
+  """
+  body: String
+  """
+  ✨ `_expr` server value variant of `body` (✨ Generated from Field `Draft`.`body` of type `String!`)
+  """
+  body_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`citationsJson` of type `String!`
+  """
+  citationsJson: String
+  """
+  ✨ `_expr` server value variant of `citationsJson` (✨ Generated from Field `Draft`.`citationsJson` of type `String!`)
+  """
+  citationsJson_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Draft`.`model` of type `String!`
+  """
+  model: String
+  """
+  ✨ `_expr` server value variant of `model` (✨ Generated from Field `Draft`.`model` of type `String!`)
+  """
+  model_expr: String_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'Draft'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Draft_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [Draft_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: Draft_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [Draft_Filter!]
+  """
+  ✨ Generated from Field `Draft`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `Draft`.`ticketId` of type `UUID!`
+  """
+  ticketId: UUID_Filter
+  """
+  ✨ Generated from Field `Draft`.`ticket` of type `Ticket!`
+  """
+  ticket: Ticket_Filter
+  """
+  ✨ Generated from Field `Draft`.`body` of type `String!`
+  """
+  body: String_Filter
+  """
+  ✨ Generated from Field `Draft`.`citationsJson` of type `String!`
+  """
+  citationsJson: String_Filter
+  """
+  ✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `Draft`.`model` of type `String!`
+  """
+  model: String_Filter
+}
+"""
+✨ Generated first-row input type for table 'Draft'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input Draft_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [Draft_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: Draft_Filter
+}
+"""
+✨ Generated having input type for table 'Draft'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Draft_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [Draft_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: Draft_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [Draft_Having!]
+  """
+  ✨ Generated from Field `Draft`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`body_count` of type `Int!`
+  """
+  body_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`citationsJson_count` of type `Int!`
+  """
+  citationsJson_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`model_count` of type `Int!`
+  """
+  model_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`ticketId_count` of type `Int!`
+  """
+  ticketId_count: Int_Filter
+  """
+  ✨ Generated from Field `Draft`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Draft`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
+}
+"""
+✨ Generated key input type for table 'Draft'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input Draft_Key {
+  """
+  ✨ Generated from Field `Draft`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Draft`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'Draft'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input Draft_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: Draft_Filter
+}
+"""
+✨ Generated order input type for table 'Draft'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input Draft_Order {
+  """
+  ✨ Generated from Field `Draft`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`ticketId` of type `UUID!`
+  """
+  ticketId: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`ticket` of type `Ticket!`
+  """
+  ticket: Ticket_Order
+  """
+  ✨ Generated from Field `Draft`.`body` of type `String!`
+  """
+  body: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`citationsJson` of type `String!`
+  """
+  citationsJson: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`model` of type `String!`
+  """
+  model: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`body_count` of type `Int!`
+  """
+  body_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`citationsJson_count` of type `Int!`
+  """
+  citationsJson_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`model_count` of type `Int!`
+  """
+  model_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`ticketId_count` of type `Int!`
+  """
+  ticketId_count: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Draft`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'KbChunk'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input KbChunk_Data {
+  """
+  ✨ Generated from Field `KbChunk`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `KbChunk`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex` of type `Int!`
+  """
+  chunkIndex: Int
+  """
+  ✨ `_expr` server value variant of `chunkIndex` (✨ Generated from Field `KbChunk`.`chunkIndex` of type `Int!`)
+  """
+  chunkIndex_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `chunkIndex` (✨ Generated from Field `KbChunk`.`chunkIndex` of type `Int!`)
+  """
+  chunkIndex_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`content` of type `String!`
+  """
+  content: String
+  """
+  ✨ `_expr` server value variant of `content` (✨ Generated from Field `KbChunk`.`content` of type `String!`)
+  """
+  content_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`embedding` of type `Vector!`
+  """
+  embedding: Vector
+  """
+  ✨ `_embed` server value variant of `embedding` (✨ Generated from Field `KbChunk`.`embedding` of type `Vector!`)
+  """
+  embedding_embed: Vector_Embed @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`notionPageId` of type `String!`
+  """
+  notionPageId: String
+  """
+  ✨ `_expr` server value variant of `notionPageId` (✨ Generated from Field `KbChunk`.`notionPageId` of type `String!`)
+  """
+  notionPageId_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`pageTitle` of type `String!`
+  """
+  pageTitle: String
+  """
+  ✨ `_expr` server value variant of `pageTitle` (✨ Generated from Field `KbChunk`.`pageTitle` of type `String!`)
+  """
+  pageTitle_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`pageUrl` of type `String!`
+  """
+  pageUrl: String
+  """
+  ✨ `_expr` server value variant of `pageUrl` (✨ Generated from Field `KbChunk`.`pageUrl` of type `String!`)
+  """
+  pageUrl_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`
+  """
+  syncedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `syncedAt` (✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`)
+  """
+  syncedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `syncedAt` (✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`)
+  """
+  syncedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `syncedAt` (✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`)
+  """
+  syncedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'KbChunk'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input KbChunk_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [KbChunk_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: KbChunk_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [KbChunk_Filter!]
+  """
+  ✨ Generated from Field `KbChunk`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex` of type `Int!`
+  """
+  chunkIndex: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`content` of type `String!`
+  """
+  content: String_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`embedding` of type `Vector!`
+  """
+  embedding: Vector_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`notionPageId` of type `String!`
+  """
+  notionPageId: String_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`pageTitle` of type `String!`
+  """
+  pageTitle: String_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`pageUrl` of type `String!`
+  """
+  pageUrl: String_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`
+  """
+  syncedAt: Timestamp_Filter
+}
+"""
+✨ Generated first-row input type for table 'KbChunk'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input KbChunk_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [KbChunk_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: KbChunk_Filter
+}
+"""
+✨ Generated having input type for table 'KbChunk'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input KbChunk_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [KbChunk_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: KbChunk_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [KbChunk_Having!]
+  """
+  ✨ Generated from Field `KbChunk`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_count` of type `Int!`
+  """
+  chunkIndex_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`content_count` of type `Int!`
+  """
+  content_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`embedding_count` of type `Int!`
+  """
+  embedding_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`notionPageId_count` of type `Int!`
+  """
+  notionPageId_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`pageTitle_count` of type `Int!`
+  """
+  pageTitle_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`pageUrl_count` of type `Int!`
+  """
+  pageUrl_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_count` of type `Int!`
+  """
+  syncedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_sum` of type `Int`
+  """
+  chunkIndex_sum: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_avg` of type `Float`
+  """
+  chunkIndex_avg: Float_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_min` of type `Int`
+  """
+  chunkIndex_min: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_min` of type `Timestamp`
+  """
+  syncedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_max` of type `Int`
+  """
+  chunkIndex_max: Int_Filter
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_max` of type `Timestamp`
+  """
+  syncedAt_max: Timestamp_Filter
+}
+"""
+✨ Generated key input type for table 'KbChunk'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input KbChunk_Key {
+  """
+  ✨ Generated from Field `KbChunk`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `KbChunk`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'KbChunk'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input KbChunk_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: KbChunk_Filter
+}
+"""
+✨ Generated order input type for table 'KbChunk'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input KbChunk_Order {
+  """
+  ✨ Generated from Field `KbChunk`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex` of type `Int!`
+  """
+  chunkIndex: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`content` of type `String!`
+  """
+  content: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`embedding` of type `Vector!`
+  """
+  embedding: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`notionPageId` of type `String!`
+  """
+  notionPageId: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`pageTitle` of type `String!`
+  """
+  pageTitle: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`pageUrl` of type `String!`
+  """
+  pageUrl: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt` of type `Timestamp!`
+  """
+  syncedAt: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_count` of type `Int!`
+  """
+  chunkIndex_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`content_count` of type `Int!`
+  """
+  content_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`embedding_count` of type `Int!`
+  """
+  embedding_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`notionPageId_count` of type `Int!`
+  """
+  notionPageId_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`pageTitle_count` of type `Int!`
+  """
+  pageTitle_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`pageUrl_count` of type `Int!`
+  """
+  pageUrl_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_count` of type `Int!`
+  """
+  syncedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_sum` of type `Int`
+  """
+  chunkIndex_sum: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_avg` of type `Float`
+  """
+  chunkIndex_avg: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_min` of type `Int`
+  """
+  chunkIndex_min: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_min` of type `Timestamp`
+  """
+  syncedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`chunkIndex_max` of type `Int`
+  """
+  chunkIndex_max: OrderDirection
+  """
+  ✨ Generated from Field `KbChunk`.`syncedAt_max` of type `Timestamp`
+  """
+  syncedAt_max: OrderDirection
+}
 """
 ✨ Generated data input type for table 'Ticket'. It includes all necessary fields for creating or upserting rows into table.
 """
@@ -99,6 +733,22 @@ input Ticket_Data {
   """
   createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`
+  """
+  draftRequestedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `draftRequestedAt` (✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`)
+  """
+  draftRequestedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `draftRequestedAt` (✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`)
+  """
+  draftRequestedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `draftRequestedAt` (✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`)
+  """
+  draftRequestedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Ticket`.`gmailMessageId` of type `String!`
   """
   gmailMessageId: String
@@ -171,6 +821,10 @@ input Ticket_Data {
   """
   subject_expr: String_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Ticket`.`drafts_on_ticket` of type `[Draft!]!`
+  """
+  drafts_on_ticket: [Draft_Data!]
+  """
   ✨ Generated from Field `Ticket`.`ticketReplies_on_ticket` of type `[TicketReply!]!`
   """
   ticketReplies_on_ticket: [TicketReply_Data!]
@@ -228,6 +882,10 @@ input Ticket_Filter {
   """
   createdAt: Timestamp_Filter
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`
+  """
+  draftRequestedAt: Timestamp_Filter
+  """
   ✨ Generated from Field `Ticket`.`gmailMessageId` of type `String!`
   """
   gmailMessageId: String_Filter
@@ -259,6 +917,10 @@ input Ticket_Filter {
   ✨ Generated from Field `Ticket`.`subject` of type `String!`
   """
   subject: String_Filter
+  """
+  ✨ Generated from Field `Ticket`.`drafts_on_ticket` of type `[Draft!]!`
+  """
+  drafts_on_ticket: Draft_ListFilter
   """
   ✨ Generated from Field `Ticket`.`ticketReplies_on_ticket` of type `[TicketReply!]!`
   """
@@ -334,6 +996,10 @@ input Ticket_Having {
   """
   createdAt_count: Int_Filter
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_count` of type `Int!`
+  """
+  draftRequestedAt_count: Int_Filter
+  """
   ✨ Generated from Field `Ticket`.`gmailMessageId_count` of type `Int!`
   """
   gmailMessageId_count: Int_Filter
@@ -386,6 +1052,10 @@ input Ticket_Having {
   """
   createdAt_min: Timestamp_Filter
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_min` of type `Timestamp`
+  """
+  draftRequestedAt_min: Timestamp_Filter
+  """
   ✨ Generated from Field `Ticket`.`receivedAt_min` of type `Timestamp`
   """
   receivedAt_min: Timestamp_Filter
@@ -397,6 +1067,10 @@ input Ticket_Having {
   ✨ Generated from Field `Ticket`.`createdAt_max` of type `Timestamp`
   """
   createdAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_max` of type `Timestamp`
+  """
+  draftRequestedAt_max: Timestamp_Filter
   """
   ✨ Generated from Field `Ticket`.`receivedAt_max` of type `Timestamp`
   """
@@ -469,6 +1143,10 @@ input Ticket_Order {
   """
   createdAt: OrderDirection
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt` of type `Timestamp`
+  """
+  draftRequestedAt: OrderDirection
+  """
   ✨ Generated from Field `Ticket`.`gmailMessageId` of type `String!`
   """
   gmailMessageId: OrderDirection
@@ -537,6 +1215,10 @@ input Ticket_Order {
   """
   createdAt_count: OrderDirection
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_count` of type `Int!`
+  """
+  draftRequestedAt_count: OrderDirection
+  """
   ✨ Generated from Field `Ticket`.`gmailMessageId_count` of type `Int!`
   """
   gmailMessageId_count: OrderDirection
@@ -589,6 +1271,10 @@ input Ticket_Order {
   """
   createdAt_min: OrderDirection
   """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_min` of type `Timestamp`
+  """
+  draftRequestedAt_min: OrderDirection
+  """
   ✨ Generated from Field `Ticket`.`receivedAt_min` of type `Timestamp`
   """
   receivedAt_min: OrderDirection
@@ -600,6 +1286,10 @@ input Ticket_Order {
   ✨ Generated from Field `Ticket`.`createdAt_max` of type `Timestamp`
   """
   createdAt_max: OrderDirection
+  """
+  ✨ Generated from Field `Ticket`.`draftRequestedAt_max` of type `Timestamp`
+  """
+  draftRequestedAt_max: OrderDirection
   """
   ✨ Generated from Field `Ticket`.`receivedAt_max` of type `Timestamp`
   """

@@ -59,8 +59,16 @@ in as tickets) and **Claim** (an agent grabs a ticket — a real, race-safe data
 write, so two people can't claim the same one, and it records *who* claimed it by
 their email).
 
-Still to come: AI triage (auto-classify), AI draft replies, and sending replies
-back out. Reply attribution (`sentBy`) lands when the send-reply feature is built.
+On top of that, the AI pieces are live: **AI triage** (each new ticket is labeled
+`product_support` / `legal` / `spam` / `other` by an n8n + Gemini workflow) and
+**AI draft replies** (Phase 4): a Notion knowledge base is synced into the
+database as embedded chunks (`lib/kb.ts`), and for every non-spam ticket an n8n
+draft-writer produces a reply grounded in those chunks, shown with citations in
+the minimal UI's **Copilot tab** — a human always reviews and sends. Replies
+send in-thread and record `sentBy`.
+
+Still to come: automatic ingestion (Sync is manual), the draft feedback loop
+(`draftUsed`/`draftEdited`), and HubSpot contact enrichment.
 
 ```
   ┌─────────────────────┐   click "Sync"   ┌───────────────────────────┐
@@ -94,15 +102,27 @@ Ticket API — what the browser talks to:
 - `app/api/tickets/sync/route.ts` — `POST`: reads the connected mailbox and saves
   each email as a ticket. Temporary stand-in for automatic ingestion.
 - `app/api/tickets/claim/route.ts` — `POST`: the current agent claims a ticket.
+- `app/api/tickets/classify/route.ts` / `app/api/tickets/draft/route.ts` — `POST`:
+  hand a ticket to the n8n classifier / draft-writer (the result comes back later
+  through the internal doorway).
 - `app/api/internal/tickets/route.ts` — internal "doorway" for our own automation
-  (create / claim), gated by an `INTERNAL_API_SECRET` header; never called by the browser.
+  (create / claim / classify / draft), gated by an `INTERNAL_API_SECRET` header;
+  never called by the browser.
+- `app/api/internal/kb/route.ts` — same doorway pattern for the knowledge base:
+  the n8n kb-sync workflow posts Notion page text here (upsert / delete / prune).
 - `app/api/conversations/route.ts` — older endpoint that returns **live** Gmail.
   Still present, but the inbox now reads tickets from the database instead.
 
 Server-side helpers (`lib/`, never run in the browser):
 
-- `lib/tickets.ts` — all ticket database operations (list / create / claim) in one
-  place, plus the mapping from a database ticket to the UI's `Conversation` shape.
+- `lib/tickets.ts` — all ticket database operations (list / create / claim /
+  classify) in one place, plus the mapping from a database ticket to the UI's
+  `Conversation` shape.
+- `lib/kb.ts` — the knowledge base: slice Notion page text into chunks, embed them
+  (Vertex AI via Data Connect `_embed`), store/search them (pgvector similarity).
+- `lib/drafts.ts` — the AI draft pipeline: retrieve relevant KB chunks, hand the
+  ticket to the n8n draft-writer, validate + store what comes back (citations are
+  re-checked against our own KB; drafts can never send email).
 - `lib/dataconnect-admin.ts` — the single privileged connection to the database.
   One env var (`DATA_CONNECT_EMULATOR_HOST`) decides local emulator vs real Cloud SQL.
 - `lib/auth.ts` — server-side login: verifies the Firebase session cookie, enforces
@@ -117,9 +137,11 @@ Server-side helpers (`lib/`, never run in the browser):
 
 Database & generated client:
 
-- `dataconnect/` — database schema + queries/mutations (Tickets, Drafts, Replies,
-  and Notion knowledge-base chunks). **Tickets are live**; Drafts/Replies and the
-  vector / RAG knowledge-base pieces are defined but not used yet.
+- `dataconnect/` — database schema + queries/mutations. **Live tables:** Ticket,
+  TicketReply, KbChunk (Notion knowledge-base chunks + vector embeddings), and
+  Draft (AI reply drafts with citations).
+- `docs/n8n/` — reference exports of the n8n workflows (ticket classifier,
+  kb-sync, draft-writer) with import instructions in its README.
 - `src/dataconnect-generated/` — auto-generated database client. Do not hand-edit.
 - `.secrets/` — OAuth client config + mailbox token. Gitignored; never commit.
 

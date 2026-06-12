@@ -80,6 +80,14 @@ env:
     availability:
       - RUNTIME
 
+  # Where the app pushes a ticket + its retrieved KB excerpts for AI reply
+  # drafting (Phase 4) — the n8n draft-writer workflow's PRODUCTION webhook URL.
+  # Same rules as the classifier URL above: just a URL, not a secret.
+  - variable: N8N_DRAFT_WEBHOOK_URL
+    value: "https://instaclause.app.n8n.cloud/webhook/draft-reply"
+    availability:
+      - RUNTIME
+
   # Gmail credentials for the mailbox sync. Locally these come from JSON files in
   # .secrets/ (gitignored, written by `npm run authorize`). That folder is never
   # deployed, so in the cloud the same JSON is delivered from Secret Manager.

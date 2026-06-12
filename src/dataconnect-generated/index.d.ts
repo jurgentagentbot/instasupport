@@ -38,6 +38,17 @@ export interface ClaimTicketVariables {
   id: UUIDString;
 }
 
+export interface CreateDraftData {
+  draft_insert: Draft_Key;
+}
+
+export interface CreateDraftVariables {
+  ticketId: UUIDString;
+  body: string;
+  model: string;
+  citationsJson: string;
+}
+
 export interface CreateReplyAndResolveData {
   ticketReply_insert: TicketReply_Key;
   ticket_update?: Ticket_Key | null;
@@ -68,6 +79,32 @@ export interface CreateTicketVariables {
   status: string;
   classification?: string | null;
   classificationConfidence?: number | null;
+}
+
+export interface DeleteChunksByPageData {
+  kbChunk_deleteMany: number;
+}
+
+export interface DeleteChunksByPageVariables {
+  notionPageId: string;
+}
+
+export interface Draft_Key {
+  id: UUIDString;
+  __typename?: 'Draft_Key';
+}
+
+export interface GetKbPagesByIdsData {
+  kbChunks: ({
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+  })[];
+}
+
+export interface GetKbPagesByIdsVariables {
+  ids: string[];
+  limit: number;
 }
 
 export interface GetTicketByThreadIdData {
@@ -115,6 +152,33 @@ export interface GetTicketVariables {
   id: UUIDString;
 }
 
+export interface InsertKbChunkData {
+  kbChunk_insert: KbChunk_Key;
+}
+
+export interface InsertKbChunkVariables {
+  notionPageId: string;
+  pageTitle: string;
+  pageUrl: string;
+  chunkIndex: number;
+  content: string;
+}
+
+export interface KbChunk_Key {
+  id: UUIDString;
+  __typename?: 'KbChunk_Key';
+}
+
+export interface ListKbPageIdsData {
+  kbChunks: ({
+    notionPageId: string;
+  })[];
+}
+
+export interface ListKbPageIdsVariables {
+  limit: number;
+}
+
 export interface ListTicketsData {
   tickets: ({
     id: UUIDString;
@@ -135,6 +199,31 @@ export interface ListTicketsData {
     claimedBy?: string | null;
     createdAt: TimestampString;
   } & Ticket_Key)[];
+}
+
+export interface SearchKbChunksData {
+  kbChunks_embedding_similarity: ({
+    id: UUIDString;
+    notionPageId: string;
+    pageTitle: string;
+    pageUrl: string;
+    chunkIndex: number;
+    content: string;
+  } & KbChunk_Key)[];
+}
+
+export interface SearchKbChunksVariables {
+  query: string;
+  k: number;
+}
+
+export interface SetDraftRequestedAtData {
+  ticket_update?: Ticket_Key | null;
+}
+
+export interface SetDraftRequestedAtVariables {
+  id: UUIDString;
+  draftRequestedAt?: TimestampString | null;
 }
 
 export interface SetTicketReadData {
@@ -176,42 +265,6 @@ export interface UpdateClassificationVariables {
   classificationReasoning?: string | null;
   classificationSource: string;
 }
-
-interface ListTicketsRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (): QueryRef<ListTicketsData, undefined>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
-  operationName: string;
-}
-export const listTicketsRef: ListTicketsRef;
-
-export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
-export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
-
-interface GetTicketRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
-  operationName: string;
-}
-export const getTicketRef: GetTicketRef;
-
-export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
-export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
-
-interface GetTicketByThreadIdRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-  operationName: string;
-}
-export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
-
-export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
 
 interface CreateTicketRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -308,4 +361,124 @@ export const archiveTicketRef: ArchiveTicketRef;
 
 export function archiveTicket(vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
 export function archiveTicket(dc: DataConnect, vars: ArchiveTicketVariables): MutationPromise<ArchiveTicketData, ArchiveTicketVariables>;
+
+interface DeleteChunksByPageRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DeleteChunksByPageVariables): MutationRef<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: DeleteChunksByPageVariables): MutationRef<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+  operationName: string;
+}
+export const deleteChunksByPageRef: DeleteChunksByPageRef;
+
+export function deleteChunksByPage(vars: DeleteChunksByPageVariables): MutationPromise<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+export function deleteChunksByPage(dc: DataConnect, vars: DeleteChunksByPageVariables): MutationPromise<DeleteChunksByPageData, DeleteChunksByPageVariables>;
+
+interface InsertKbChunkRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: InsertKbChunkVariables): MutationRef<InsertKbChunkData, InsertKbChunkVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: InsertKbChunkVariables): MutationRef<InsertKbChunkData, InsertKbChunkVariables>;
+  operationName: string;
+}
+export const insertKbChunkRef: InsertKbChunkRef;
+
+export function insertKbChunk(vars: InsertKbChunkVariables): MutationPromise<InsertKbChunkData, InsertKbChunkVariables>;
+export function insertKbChunk(dc: DataConnect, vars: InsertKbChunkVariables): MutationPromise<InsertKbChunkData, InsertKbChunkVariables>;
+
+interface CreateDraftRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: CreateDraftVariables): MutationRef<CreateDraftData, CreateDraftVariables>;
+  operationName: string;
+}
+export const createDraftRef: CreateDraftRef;
+
+export function createDraft(vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
+export function createDraft(dc: DataConnect, vars: CreateDraftVariables): MutationPromise<CreateDraftData, CreateDraftVariables>;
+
+interface SetDraftRequestedAtRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SetDraftRequestedAtVariables): MutationRef<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SetDraftRequestedAtVariables): MutationRef<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+  operationName: string;
+}
+export const setDraftRequestedAtRef: SetDraftRequestedAtRef;
+
+export function setDraftRequestedAt(vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+export function setDraftRequestedAt(dc: DataConnect, vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
+
+interface ListTicketsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<ListTicketsData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
+  operationName: string;
+}
+export const listTicketsRef: ListTicketsRef;
+
+export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+
+interface GetTicketRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  operationName: string;
+}
+export const getTicketRef: GetTicketRef;
+
+export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+
+interface GetTicketByThreadIdRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  operationName: string;
+}
+export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
+
+export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+
+interface SearchKbChunksRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  operationName: string;
+}
+export const searchKbChunksRef: SearchKbChunksRef;
+
+export function searchKbChunks(vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+export function searchKbChunks(dc: DataConnect, vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+
+interface GetKbPagesByIdsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+  operationName: string;
+}
+export const getKbPagesByIdsRef: GetKbPagesByIdsRef;
+
+export function getKbPagesByIds(vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+export function getKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+
+interface ListKbPageIdsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
+  operationName: string;
+}
+export const listKbPageIdsRef: ListKbPageIdsRef;
+
+export function listKbPageIds(vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
+export function listKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
 

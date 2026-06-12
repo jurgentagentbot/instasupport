@@ -6,33 +6,32 @@
 // database work lives in lib/tickets; this file owns the HTTP concerns: the
 // shared-secret gate, input validation, and status codes.
 //
-// Three actions, chosen by the `action` field in the POSTed JSON body:
+// Four actions, chosen by the `action` field in the POSTed JSON body:
 //   { action: "create",   ...email fields }              -> save a new ticket (idempotent)
 //   { action: "claim",    ticketId, uid }                -> an agent grabs the ticket
 //   { action: "classify", ticketId, label, confidence, reasoning }
 //                                                         -> the n8n classifier's result
+//   { action: "draft",    ticketId, draftBody, citedPageIds, model }
+//                                                         -> the n8n draft-writer's result
 //
 // firebase-admin needs Node APIs, so this must run on the Node runtime (not Edge).
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createTicketFromEmail, claimTicket, setClassification } from '@/lib/tickets';
+import { storeDraft, pushDraftRequest } from '@/lib/drafts';
+import { rejectUnauthorized } from '@/lib/internal-auth';
 
 // The only labels we accept back from n8n (the classifier output is untrusted).
 const LABELS = ['product_support', 'legal', 'spam', 'other'];
 
+// Caps on the draft callback (LLM output is untrusted network data).
+const MAX_DRAFT_CHARS = 20_000;
+const MAX_CITED_PAGES = 12;
+const MAX_PAGE_ID_CHARS = 128;
+const MAX_MODEL_CHARS = 100;
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-// If INTERNAL_API_SECRET is configured, every call must send the matching
-// `x-internal-secret` header. Locally (secret unset) the door is open — fine
-// because it only listens on your own machine. This MUST be set before any
-// non-local deployment so the public internet can't create tickets.
-function rejectUnauthorized(req: NextRequest): NextResponse | null {
-  const secret = process.env.INTERNAL_API_SECRET;
-  if (!secret) return null; // local dev: no secret configured, allow
-  if (req.headers.get('x-internal-secret') === secret) return null;
-  return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-}
 
 async function handleCreate(body: Record<string, unknown>) {
   const required = ['gmailThreadId', 'gmailMessageId', 'senderEmail', 'subject', 'bodyText'];
@@ -70,6 +69,12 @@ async function handleClassify(body: Record<string, unknown>) {
   if (!result.applied && result.reason === 'not_found') {
     return NextResponse.json({ error: 'ticket not found' }, { status: 404 });
   }
+  // Phase 4 auto-trigger: a freshly labeled non-spam ticket will need a reply,
+  // so hand it to the draft-writer now. Fire-and-forget — the classify response
+  // never waits on (or fails because of) drafting.
+  if (result.applied && label !== 'spam') {
+    pushDraftRequest(ticketId);
+  }
   return NextResponse.json({
     classified: result.applied,
     ticketId,
@@ -77,6 +82,44 @@ async function handleClassify(body: Record<string, unknown>) {
     confidence: clamped,
     ...(result.applied ? {} : { skipped: result.reason }),
   });
+}
+
+// n8n posts the finished draft back here. The body and citations are untrusted
+// LLM output: lengths are capped and every cited page id is resolved against
+// our own KB (unknown ids are dropped) before anything is stored. The draft is
+// only ever SHOWN to an agent — storing it can never send email.
+async function handleDraft(body: Record<string, unknown>) {
+  const { ticketId, draftBody, citedPageIds, model } = body;
+  if (typeof ticketId !== 'string' || ticketId === '') {
+    return NextResponse.json({ error: 'ticketId is required' }, { status: 400 });
+  }
+  if (typeof draftBody !== 'string' || draftBody.trim() === '') {
+    return NextResponse.json({ error: 'draftBody is required' }, { status: 400 });
+  }
+  if (draftBody.length > MAX_DRAFT_CHARS) {
+    return NextResponse.json({ error: `draftBody exceeds ${MAX_DRAFT_CHARS} chars` }, { status: 400 });
+  }
+  const ids = citedPageIds ?? [];
+  if (
+    !Array.isArray(ids) ||
+    ids.length > MAX_CITED_PAGES ||
+    ids.some((id) => typeof id !== 'string' || id.length > MAX_PAGE_ID_CHARS)
+  ) {
+    return NextResponse.json(
+      { error: `citedPageIds must be ≤${MAX_CITED_PAGES} strings of ≤${MAX_PAGE_ID_CHARS} chars` },
+      { status: 400 },
+    );
+  }
+  const result = await storeDraft({
+    ticketId,
+    draftBody,
+    citedPageIds: ids as string[],
+    model: typeof model === 'string' ? model.slice(0, MAX_MODEL_CHARS) : 'unknown',
+  });
+  if (!result.stored) {
+    return NextResponse.json({ error: 'ticket not found' }, { status: 404 });
+  }
+  return NextResponse.json({ stored: true, ticketId, citations: result.citations.length });
 }
 
 async function handleClaim(body: Record<string, unknown>) {
@@ -112,9 +155,11 @@ export async function POST(req: NextRequest) {
         return await handleClaim(body);
       case 'classify':
         return await handleClassify(body);
+      case 'draft':
+        return await handleDraft(body);
       default:
         return NextResponse.json(
-          { error: 'unknown action; expected "create", "claim", or "classify"' },
+          { error: 'unknown action; expected "create", "claim", "classify", or "draft"' },
           { status: 400 },
         );
     }
