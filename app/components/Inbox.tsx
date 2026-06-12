@@ -450,9 +450,11 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         currentUser={currentUser}
         activeId={activeId}
         claiming={claiming}
+        classifying={classifying}
         onSelect={handleSelect}
         onBack={() => router.push('/')}
         onClaim={handleClaim}
+        onClassify={handleClassify}
         onResolve={(id) => handleStatusChange(id, 'resolved')}
         onReopen={(id) => handleStatusChange(id, 'open')}
         onSend={handleSend}
