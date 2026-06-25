@@ -657,14 +657,9 @@ function ContactPanel({
           ) : conv.assignedToMe ? (
             <span className="v">{currentUser.name}</span>
           ) : (
-            <button
-              className="mb-loz mb-loz--open"
-              style={{ border: 'none', cursor: 'pointer' }}
-              disabled={claiming}
-              onClick={() => onClaim(conv.id)}
-            >
-              {claiming ? 'Claiming…' : 'Claim'}
-            </button>
+            <SecondaryButton disabled={claiming} onClick={() => onClaim(conv.id)}>
+              {claiming ? 'Assigning…' : 'Assign to me'}
+            </SecondaryButton>
           )}
         </div>
         <div className="mb-cmeta__row">
