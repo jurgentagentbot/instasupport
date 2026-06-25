@@ -22,6 +22,69 @@ const IN_FLIGHT_MS = 3 * 60_000;
 
 export interface DraftCitation extends KbPage {}
 
+// ── Query clean-up (sharpen what we search the KB with) ──────────────────────
+
+// Trim an incoming email down to just the customer's own message before we embed
+// it for KB search. Quoted reply chains, signatures, sign-offs and "this email is
+// confidential" footers are noise: the embedding averages everything together, so
+// the real question gets blurred and the search drifts off-target.
+//
+// This only shapes the SEARCH QUERY — the full, untouched bodyText still goes to
+// the draft-writer, so nothing is hidden from the reply itself. If the rules would
+// leave almost nothing behind they have misfired, so we fall back to the original
+// text: better a noisy query than an empty one.
+function cleanQuery(bodyText: string): string {
+  const lines = bodyText.replace(/\r\n/g, '\n').split('\n');
+
+  // Cut at the first line that begins quoted history or a signature block —
+  // everything from there down is the previous thread or a sign-off, not the
+  // new question. Earliest match wins.
+  const cutPatterns: RegExp[] = [
+    /^\s*On\b.*\bwrote:\s*$/i, // Gmail/Apple Mail: "On <date>, <name> wrote:"
+    /^\s*-{3,}\s*Original Message\s*-{3,}/i, // Outlook: "-----Original Message-----"
+    /^\s*--\s*$/, // standard signature delimiter ("-- ")
+    /^\s*[─_]{3,}\s*$/, // horizontal-rule signature separator
+  ];
+  let end = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startsWith('>')) {
+      end = i;
+      break;
+    } // quoted line
+    if (cutPatterns.some((re) => re.test(lines[i]))) {
+      end = i;
+      break;
+    }
+  }
+  let kept = lines.slice(0, end);
+
+  // Trim a trailing sign-off ("Thanks,\nJane\nAcme Corp") when there's no "-- "
+  // delimiter. Only look at the last few lines so this can never eat the message.
+  for (let i = kept.length - 1; i >= Math.max(0, kept.length - 6); i--) {
+    if (
+      /^\s*(thanks|thank you|many thanks|best|best regards|kind regards|warm regards|regards|cheers|sincerely)[,.! ]*$/i.test(
+        kept[i],
+      )
+    ) {
+      kept = kept.slice(0, i);
+      break;
+    }
+  }
+
+  let body = kept.join('\n');
+  // Drop a leading greeting line ("Hi team,") and any confidentiality footer.
+  body = body.replace(/^\s*(hi|hello|hey|dear|good (morning|afternoon|evening))\b[^\n]*\n/i, '');
+  body = body.replace(
+    /\n+\s*This (e-?mail|message|communication)\b[\s\S]*?(confidential|privileged)[\s\S]*$/i,
+    '',
+  );
+
+  const cleaned = body.trim();
+  // Safety net: if stripping left fewer than 3 words, a rule misfired — keep the
+  // original rather than searching the KB with a near-empty query.
+  return cleaned.split(/\s+/).filter(Boolean).length >= 3 ? cleaned : bodyText.trim();
+}
+
 // ── Queries / mutations ────────────────────────────────────────────────────
 
 const GET_TICKET_FOR_DRAFT = `
@@ -92,7 +155,7 @@ export async function requestDraft(
   });
 
   try {
-    const queryText = `${ticket.subject}\n\n${ticket.bodyText}`.slice(0, MAX_QUERY_CHARS);
+    const queryText = `${ticket.subject}\n\n${cleanQuery(ticket.bodyText)}`.slice(0, MAX_QUERY_CHARS);
     const chunks = await searchKbChunks(queryText, RETRIEVAL_K);
     const res = await fetch(url, {
       method: 'POST',
