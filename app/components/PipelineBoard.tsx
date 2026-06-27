@@ -62,6 +62,26 @@ function OverflowMenu({ items }: { items: { label: string; onClick: () => void }
   );
 }
 
+// The tiny owner avatar pinned to a card's top-right corner. Nothing shows
+// for an unassigned ticket. claimedBy is an email, so we map it to a display
+// name via the team directory (falling back to the email's local part) and hash
+// the email to a stable color so a person keeps the same avatar color elsewhere.
+function CardAssignee({ c, users }: { c: Conversation; users: { email: string; name: string }[] }) {
+  if (!c.assigned || !c.claimedBy) return null;
+  const email = c.claimedBy;
+  const name = users.find((u) => u.email === email)?.name || email.split('@')[0] || '?';
+  let h = 0;
+  for (let i = 0; i < email.length; i++) h = (h * 31 + email.charCodeAt(i)) | 0;
+  return (
+    <span
+      className={`bcard__assignee ${c.assignedToMe ? 'bcard__assignee--me' : ''}`}
+      title={c.assignedToMe ? 'Assigned to you' : `Assigned to ${name}`}
+    >
+      <Avatar name={name} idx={Math.abs(h)} size={22} />
+    </span>
+  );
+}
+
 export default function PipelineBoard({
   items,
   activeId,
@@ -70,6 +90,7 @@ export default function PipelineBoard({
   onClassifyAll,
   onReclassifyAll,
   onSync,
+  users = [],
 }: {
   items: Conversation[];
   activeId: string | null;
@@ -78,6 +99,7 @@ export default function PipelineBoard({
   onClassifyAll: () => void;
   onReclassifyAll: () => void;
   onSync: () => Promise<void> | void;
+  users?: { email: string; name: string }[];
 }) {
   // The card currently being dragged (its current status drives drop validity)
   // and the column hovered over, so we can highlight valid / active drop targets.
@@ -155,7 +177,7 @@ export default function PipelineBoard({
                 {cards.length === 0 ? (
                   <div className="bcol__empty">Nothing here</div>
                 ) : (
-                  cards.map((d, i) => (
+                  cards.map((d) => (
                     <button
                       type="button"
                       key={d.id}
@@ -169,10 +191,10 @@ export default function PipelineBoard({
                       onDragEnd={endDrag}
                       onClick={() => onSelect(d.id)}
                     >
+                      <CardAssignee c={d} users={users} />
                       <div className="bcard__top">
-                        <Avatar name={d.name} idx={i} size={28} />
-                        <span className="bcard__name">{d.name}</span>
                         {d.unread ? <span className="bcard__unread" /> : null}
+                        <span className="bcard__name">{d.name}</span>
                       </div>
                       <div className="bcard__preview">{d.preview}</div>
                       <div className="bcard__foot">
@@ -182,16 +204,7 @@ export default function PipelineBoard({
                             {t.t}
                           </span>
                         ))}
-                        <span className="bcard__time">
-                          {d.claimedBy ? (
-                            <>
-                              <Icon name="person_outline" />{' '}
-                              {d.assignedToMe ? 'you' : d.claimedBy}
-                              {' · '}
-                            </>
-                          ) : null}
-                          {d.time}
-                        </span>
+                        <span className="bcard__time">{d.time}</span>
                       </div>
                     </button>
                   ))

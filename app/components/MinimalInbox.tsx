@@ -16,6 +16,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AV, Conversation, Message } from '@/lib/mockData';
 import SecondaryButton from './SecondaryButton';
 import PipelineBoard, { ColumnKey } from './PipelineBoard';
+import Avatar from './Avatar';
 
 // Inline line-icons (ported subset of the prototype's set). Self-contained so
 // the minimal layout doesn't depend on the app's Material-style Icon component.
@@ -106,6 +107,31 @@ function isResolved(c: Conversation): boolean {
 interface DirectoryUser {
   email: string;
   name: string;
+}
+
+// The tiny owner marker on the right of each list row. Three states:
+//   • unassigned        → a faint dashed empty circle ("needs an owner")
+//   • assigned to me     → my initials avatar with an accent ring
+//   • assigned to anyone → their initials avatar
+// claimedBy is an email, so we map it to a display name via the team directory
+// (falling back to the email's local part), and hash the email to a stable
+// color index so a person keeps the same avatar color everywhere.
+function RowAssignee({ c, users }: { c: Conversation; users: DirectoryUser[] }) {
+  if (!c.assigned) {
+    return <span className="mb-owner mb-owner--empty" title="Unassigned" />;
+  }
+  const email = c.claimedBy ?? '';
+  const name = users.find((u) => u.email === email)?.name || email.split('@')[0] || '?';
+  let h = 0;
+  for (let i = 0; i < email.length; i++) h = (h * 31 + email.charCodeAt(i)) | 0;
+  return (
+    <span
+      className={`mb-owner ${c.assignedToMe ? 'mb-owner--me' : ''}`}
+      title={c.assignedToMe ? 'Assigned to you' : `Assigned to ${name}`}
+    >
+      <Avatar name={name} idx={Math.abs(h)} size={22} />
+    </span>
+  );
 }
 
 // The four pipeline statuses a ticket can be in, with their display labels and
@@ -354,9 +380,10 @@ export default function MinimalInbox({
             onClassifyAll={onClassifyAll}
             onReclassifyAll={onReclassifyAll}
             onSync={onSync}
+            users={users}
           />
         ) : view === 'board' ? (
-          <PipelineBoard items={boardItems} activeId={activeId} onSelect={onSelect} onMove={onMove} onClassifyAll={onClassifyAll} onReclassifyAll={onReclassifyAll} onSync={onSync} />
+          <PipelineBoard items={boardItems} activeId={activeId} onSelect={onSelect} onMove={onMove} onClassifyAll={onClassifyAll} onReclassifyAll={onReclassifyAll} onSync={onSync} users={users} />
         ) : (
           <ThreadView
             conv={active!}
@@ -464,6 +491,7 @@ function ListView({
   onClassifyAll,
   onReclassifyAll,
   onSync,
+  users,
 }: {
   items: Conversation[];
   tab: Tab;
@@ -477,6 +505,7 @@ function ListView({
   onClassifyAll: () => void;
   onReclassifyAll: () => void;
   onSync: () => Promise<void> | void;
+  users: DirectoryUser[];
 }) {
   // Group rows under day separators, preserving the newest-first order.
   const groups: { label: string; rows: Conversation[] }[] = [];
@@ -560,6 +589,7 @@ function ListView({
                       </span>
                     </div>
                     {c.priority === 'High' && <span className="mb-prio" title="High priority" />}
+                    <RowAssignee c={c} users={users} />
                     <span className="mb-row__time">{c.time}</span>
                   </div>
                 </div>
