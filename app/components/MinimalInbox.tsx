@@ -124,6 +124,7 @@ export interface MinimalInboxProps {
   activeId: string | null;
   claiming: boolean;
   classifying: boolean;
+  notice: { text: string; id: number } | null;
   onSelect: (id: string) => void;
   onClaim: (id: string) => void;
   onClassify: (id: string) => void;
@@ -155,6 +156,7 @@ export default function MinimalInbox({
   activeId,
   claiming,
   classifying,
+  notice,
   onSelect,
   onClaim,
   onClassify,
@@ -300,6 +302,7 @@ export default function MinimalInbox({
 
   return (
     <div className="minb">
+      <Toast notice={notice} />
       {/* icon rail */}
       <aside className="minb-pane mb-rail">
         <div className="mb-rail__mark">
@@ -391,6 +394,26 @@ export default function MinimalInbox({
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/* ===================== Toast ===================== */
+// A small confirmation message that slides in (bottom-right), then auto-dismisses
+// a few seconds later. Driven by the `notice` prop from Inbox — each new notice
+// has a fresh `id`, which restarts the timer even if the text repeats.
+function Toast({ notice }: { notice: { text: string; id: number } | null }) {
+  const [shown, setShown] = useState<{ text: string; id: number } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    setShown(notice);
+    const t = setTimeout(() => setShown(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  if (!shown) return null;
+  return (
+    <div className="mb-toast" role="status" aria-live="polite">
+      {shown.text}
     </div>
   );
 }
