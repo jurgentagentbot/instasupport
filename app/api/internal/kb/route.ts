@@ -27,7 +27,11 @@ const MAX_CONTENT_CHARS = 200_000;
 const MAX_TITLE_CHARS = 300;
 
 function isNotionUrl(url: string): boolean {
-  return url.startsWith('https://www.notion.so/') || url.startsWith('https://notion.so/');
+  return (
+    url.startsWith('https://www.notion.so/') ||
+    url.startsWith('https://notion.so/') ||
+    url.startsWith('https://app.notion.com/')
+  );
 }
 
 async function handleUpsert(body: Record<string, unknown>) {

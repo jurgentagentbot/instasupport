@@ -1,4 +1,16 @@
 """
+✨ `AgentSignature_KeyOutput` returns the primary key fields of table type `AgentSignature`.
+
+It has the same format as `AgentSignature_Key`, but is only used as mutation return value.
+"""
+scalar AgentSignature_KeyOutput
+"""
+✨ `CompanySignature_KeyOutput` returns the primary key fields of table type `CompanySignature`.
+
+It has the same format as `CompanySignature_Key`, but is only used as mutation return value.
+"""
+scalar CompanySignature_KeyOutput
+"""
 ✨ `Draft_KeyOutput` returns the primary key fields of table type `Draft`.
 
 It has the same format as `Draft_Key`, but is only used as mutation return value.
@@ -22,6 +34,952 @@ scalar Ticket_KeyOutput
 It has the same format as `TicketReply_Key`, but is only used as mutation return value.
 """
 scalar TicketReply_KeyOutput
+"""
+✨ Generated data input type for table 'AgentSignature'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input AgentSignature_Data {
+  """
+  ✨ Generated from Field `AgentSignature`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `AgentSignature`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`agentEmail` of type `String!`
+  """
+  agentEmail: String
+  """
+  ✨ `_expr` server value variant of `agentEmail` (✨ Generated from Field `AgentSignature`.`agentEmail` of type `String!`)
+  """
+  agentEmail_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`bookMeetingUrl` of type `String`
+  """
+  bookMeetingUrl: String
+  """
+  ✨ `_expr` server value variant of `bookMeetingUrl` (✨ Generated from Field `AgentSignature`.`bookMeetingUrl` of type `String`)
+  """
+  bookMeetingUrl_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`contactEmail` of type `String`
+  """
+  contactEmail: String
+  """
+  ✨ `_expr` server value variant of `contactEmail` (✨ Generated from Field `AgentSignature`.`contactEmail` of type `String`)
+  """
+  contactEmail_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`displayName` of type `String!`
+  """
+  displayName: String
+  """
+  ✨ `_expr` server value variant of `displayName` (✨ Generated from Field `AgentSignature`.`displayName` of type `String!`)
+  """
+  displayName_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`phone` of type `String`
+  """
+  phone: String
+  """
+  ✨ `_expr` server value variant of `phone` (✨ Generated from Field `AgentSignature`.`phone` of type `String`)
+  """
+  phone_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`title` of type `String`
+  """
+  title: String
+  """
+  ✨ `_expr` server value variant of `title` (✨ Generated from Field `AgentSignature`.`title` of type `String`)
+  """
+  title_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `updatedAt` (✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `updatedAt` (✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `updatedAt` (✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'AgentSignature'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input AgentSignature_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [AgentSignature_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: AgentSignature_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [AgentSignature_Filter!]
+  """
+  ✨ Generated from Field `AgentSignature`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`agentEmail` of type `String!`
+  """
+  agentEmail: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`bookMeetingUrl` of type `String`
+  """
+  bookMeetingUrl: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`contactEmail` of type `String`
+  """
+  contactEmail: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`displayName` of type `String!`
+  """
+  displayName: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`phone` of type `String`
+  """
+  phone: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`title` of type `String`
+  """
+  title: String_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp_Filter
+}
+"""
+✨ Generated first-row input type for table 'AgentSignature'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input AgentSignature_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [AgentSignature_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: AgentSignature_Filter
+}
+"""
+✨ Generated having input type for table 'AgentSignature'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input AgentSignature_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [AgentSignature_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: AgentSignature_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [AgentSignature_Having!]
+  """
+  ✨ Generated from Field `AgentSignature`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`agentEmail_count` of type `Int!`
+  """
+  agentEmail_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`bookMeetingUrl_count` of type `Int!`
+  """
+  bookMeetingUrl_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`contactEmail_count` of type `Int!`
+  """
+  contactEmail_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`displayName_count` of type `Int!`
+  """
+  displayName_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`phone_count` of type `Int!`
+  """
+  phone_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`title_count` of type `Int!`
+  """
+  title_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: Timestamp_Filter
+}
+"""
+✨ Generated key input type for table 'AgentSignature'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input AgentSignature_Key {
+  """
+  ✨ Generated from Field `AgentSignature`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `AgentSignature`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'AgentSignature'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input AgentSignature_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: AgentSignature_Filter
+}
+"""
+✨ Generated order input type for table 'AgentSignature'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input AgentSignature_Order {
+  """
+  ✨ Generated from Field `AgentSignature`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`agentEmail` of type `String!`
+  """
+  agentEmail: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`bookMeetingUrl` of type `String`
+  """
+  bookMeetingUrl: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`contactEmail` of type `String`
+  """
+  contactEmail: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`displayName` of type `String!`
+  """
+  displayName: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`phone` of type `String`
+  """
+  phone: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`title` of type `String`
+  """
+  title: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`agentEmail_count` of type `Int!`
+  """
+  agentEmail_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`bookMeetingUrl_count` of type `Int!`
+  """
+  bookMeetingUrl_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`contactEmail_count` of type `Int!`
+  """
+  contactEmail_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`displayName_count` of type `Int!`
+  """
+  displayName_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`phone_count` of type `Int!`
+  """
+  phone_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`title_count` of type `Int!`
+  """
+  title_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
+  """
+  ✨ Generated from Field `AgentSignature`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'CompanySignature'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input CompanySignature_Data {
+  """
+  ✨ Generated from Field `CompanySignature`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `CompanySignature`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerBase64` of type `String`
+  """
+  bannerBase64: String
+  """
+  ✨ `_expr` server value variant of `bannerBase64` (✨ Generated from Field `CompanySignature`.`bannerBase64` of type `String`)
+  """
+  bannerBase64_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerMimeType` of type `String`
+  """
+  bannerMimeType: String
+  """
+  ✨ `_expr` server value variant of `bannerMimeType` (✨ Generated from Field `CompanySignature`.`bannerMimeType` of type `String`)
+  """
+  bannerMimeType_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerSize` of type `String`
+  """
+  bannerSize: String
+  """
+  ✨ `_expr` server value variant of `bannerSize` (✨ Generated from Field `CompanySignature`.`bannerSize` of type `String`)
+  """
+  bannerSize_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`companyName` of type `String`
+  """
+  companyName: String
+  """
+  ✨ `_expr` server value variant of `companyName` (✨ Generated from Field `CompanySignature`.`companyName` of type `String`)
+  """
+  companyName_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`detailsJson` of type `String`
+  """
+  detailsJson: String
+  """
+  ✨ `_expr` server value variant of `detailsJson` (✨ Generated from Field `CompanySignature`.`detailsJson` of type `String`)
+  """
+  detailsJson_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`disclaimer` of type `String`
+  """
+  disclaimer: String
+  """
+  ✨ `_expr` server value variant of `disclaimer` (✨ Generated from Field `CompanySignature`.`disclaimer` of type `String`)
+  """
+  disclaimer_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`greeting` of type `String`
+  """
+  greeting: String
+  """
+  ✨ `_expr` server value variant of `greeting` (✨ Generated from Field `CompanySignature`.`greeting` of type `String`)
+  """
+  greeting_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`key` of type `String!`
+  """
+  key: String
+  """
+  ✨ `_expr` server value variant of `key` (✨ Generated from Field `CompanySignature`.`key` of type `String!`)
+  """
+  key_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`legalName` of type `String`
+  """
+  legalName: String
+  """
+  ✨ `_expr` server value variant of `legalName` (✨ Generated from Field `CompanySignature`.`legalName` of type `String`)
+  """
+  legalName_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`logoBase64` of type `String`
+  """
+  logoBase64: String
+  """
+  ✨ `_expr` server value variant of `logoBase64` (✨ Generated from Field `CompanySignature`.`logoBase64` of type `String`)
+  """
+  logoBase64_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`logoMimeType` of type `String`
+  """
+  logoMimeType: String
+  """
+  ✨ `_expr` server value variant of `logoMimeType` (✨ Generated from Field `CompanySignature`.`logoMimeType` of type `String`)
+  """
+  logoMimeType_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth` of type `Int`
+  """
+  logoWidth: Int
+  """
+  ✨ `_expr` server value variant of `logoWidth` (✨ Generated from Field `CompanySignature`.`logoWidth` of type `Int`)
+  """
+  logoWidth_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `logoWidth` (✨ Generated from Field `CompanySignature`.`logoWidth` of type `Int`)
+  """
+  logoWidth_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`tagline` of type `String`
+  """
+  tagline: String
+  """
+  ✨ `_expr` server value variant of `tagline` (✨ Generated from Field `CompanySignature`.`tagline` of type `String`)
+  """
+  tagline_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `updatedAt` (✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `updatedAt` (✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `updatedAt` (✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CompanySignature`.`website` of type `String`
+  """
+  website: String
+  """
+  ✨ `_expr` server value variant of `website` (✨ Generated from Field `CompanySignature`.`website` of type `String`)
+  """
+  website_expr: String_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'CompanySignature'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input CompanySignature_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [CompanySignature_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: CompanySignature_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [CompanySignature_Filter!]
+  """
+  ✨ Generated from Field `CompanySignature`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerBase64` of type `String`
+  """
+  bannerBase64: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerMimeType` of type `String`
+  """
+  bannerMimeType: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerSize` of type `String`
+  """
+  bannerSize: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`companyName` of type `String`
+  """
+  companyName: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`detailsJson` of type `String`
+  """
+  detailsJson: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`disclaimer` of type `String`
+  """
+  disclaimer: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`greeting` of type `String`
+  """
+  greeting: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`key` of type `String!`
+  """
+  key: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`legalName` of type `String`
+  """
+  legalName: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoBase64` of type `String`
+  """
+  logoBase64: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoMimeType` of type `String`
+  """
+  logoMimeType: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth` of type `Int`
+  """
+  logoWidth: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`tagline` of type `String`
+  """
+  tagline: String_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`website` of type `String`
+  """
+  website: String_Filter
+}
+"""
+✨ Generated first-row input type for table 'CompanySignature'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input CompanySignature_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [CompanySignature_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: CompanySignature_Filter
+}
+"""
+✨ Generated having input type for table 'CompanySignature'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input CompanySignature_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [CompanySignature_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: CompanySignature_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [CompanySignature_Having!]
+  """
+  ✨ Generated from Field `CompanySignature`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerBase64_count` of type `Int!`
+  """
+  bannerBase64_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerMimeType_count` of type `Int!`
+  """
+  bannerMimeType_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerSize_count` of type `Int!`
+  """
+  bannerSize_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`companyName_count` of type `Int!`
+  """
+  companyName_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`detailsJson_count` of type `Int!`
+  """
+  detailsJson_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`disclaimer_count` of type `Int!`
+  """
+  disclaimer_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`greeting_count` of type `Int!`
+  """
+  greeting_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`key_count` of type `Int!`
+  """
+  key_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`legalName_count` of type `Int!`
+  """
+  legalName_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoBase64_count` of type `Int!`
+  """
+  logoBase64_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoMimeType_count` of type `Int!`
+  """
+  logoMimeType_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_count` of type `Int!`
+  """
+  logoWidth_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`tagline_count` of type `Int!`
+  """
+  tagline_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`website_count` of type `Int!`
+  """
+  website_count: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_sum` of type `Int`
+  """
+  logoWidth_sum: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_avg` of type `Float`
+  """
+  logoWidth_avg: Float_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_min` of type `Int`
+  """
+  logoWidth_min: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_max` of type `Int`
+  """
+  logoWidth_max: Int_Filter
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: Timestamp_Filter
+}
+"""
+✨ Generated key input type for table 'CompanySignature'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input CompanySignature_Key {
+  """
+  ✨ Generated from Field `CompanySignature`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `CompanySignature`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'CompanySignature'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input CompanySignature_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: CompanySignature_Filter
+}
+"""
+✨ Generated order input type for table 'CompanySignature'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input CompanySignature_Order {
+  """
+  ✨ Generated from Field `CompanySignature`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerBase64` of type `String`
+  """
+  bannerBase64: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerMimeType` of type `String`
+  """
+  bannerMimeType: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerSize` of type `String`
+  """
+  bannerSize: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`companyName` of type `String`
+  """
+  companyName: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`detailsJson` of type `String`
+  """
+  detailsJson: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`disclaimer` of type `String`
+  """
+  disclaimer: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`greeting` of type `String`
+  """
+  greeting: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`key` of type `String!`
+  """
+  key: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`legalName` of type `String`
+  """
+  legalName: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoBase64` of type `String`
+  """
+  logoBase64: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoMimeType` of type `String`
+  """
+  logoMimeType: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth` of type `Int`
+  """
+  logoWidth: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`tagline` of type `String`
+  """
+  tagline: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`website` of type `String`
+  """
+  website: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerBase64_count` of type `Int!`
+  """
+  bannerBase64_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerMimeType_count` of type `Int!`
+  """
+  bannerMimeType_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`bannerSize_count` of type `Int!`
+  """
+  bannerSize_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`companyName_count` of type `Int!`
+  """
+  companyName_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`detailsJson_count` of type `Int!`
+  """
+  detailsJson_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`disclaimer_count` of type `Int!`
+  """
+  disclaimer_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`greeting_count` of type `Int!`
+  """
+  greeting_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`key_count` of type `Int!`
+  """
+  key_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`legalName_count` of type `Int!`
+  """
+  legalName_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoBase64_count` of type `Int!`
+  """
+  logoBase64_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoMimeType_count` of type `Int!`
+  """
+  logoMimeType_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_count` of type `Int!`
+  """
+  logoWidth_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`tagline_count` of type `Int!`
+  """
+  tagline_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`website_count` of type `Int!`
+  """
+  website_count: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_sum` of type `Int`
+  """
+  logoWidth_sum: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_avg` of type `Float`
+  """
+  logoWidth_avg: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_min` of type `Int`
+  """
+  logoWidth_min: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`logoWidth_max` of type `Int`
+  """
+  logoWidth_max: OrderDirection
+  """
+  ✨ Generated from Field `CompanySignature`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: OrderDirection
+}
 """
 ✨ Generated data input type for table 'Draft'. It includes all necessary fields for creating or upserting rows into table.
 """

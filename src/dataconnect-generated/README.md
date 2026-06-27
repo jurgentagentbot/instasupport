@@ -16,6 +16,8 @@ This README will guide you through the process of using the generated JavaScript
   - [*SearchKbChunks*](#searchkbchunks)
   - [*GetKbPagesByIds*](#getkbpagesbyids)
   - [*ListKbPageIds*](#listkbpageids)
+  - [*GetAgentSignature*](#getagentsignature)
+  - [*GetCompanySignature*](#getcompanysignature)
 - [**Mutations**](#mutations)
   - [*CreateTicket*](#createticket)
   - [*UpdateClassification*](#updateclassification)
@@ -29,6 +31,10 @@ This README will guide you through the process of using the generated JavaScript
   - [*InsertKbChunk*](#insertkbchunk)
   - [*CreateDraft*](#createdraft)
   - [*SetDraftRequestedAt*](#setdraftrequestedat)
+  - [*InsertAgentSignature*](#insertagentsignature)
+  - [*UpdateAgentSignature*](#updateagentsignature)
+  - [*InsertCompanySignature*](#insertcompanysignature)
+  - [*UpdateCompanySignature*](#updatecompanysignature)
 
 # Accessing the connector
 A connector is a collection of Queries and Mutations. One SDK is generated for each connector - this SDK is generated for the connector `default`. You can find more information about connectors in the [Data Connect documentation](https://firebase.google.com/docs/data-connect#how-does).
@@ -774,6 +780,229 @@ console.log(data.kbChunks);
 executeQuery(ref).then((response) => {
   const data = response.data;
   console.log(data.kbChunks);
+});
+```
+
+## GetAgentSignature
+You can execute the `GetAgentSignature` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+getAgentSignature(vars: GetAgentSignatureVariables, options?: ExecuteQueryOptions): QueryPromise<GetAgentSignatureData, GetAgentSignatureVariables>;
+
+interface GetAgentSignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetAgentSignatureVariables): QueryRef<GetAgentSignatureData, GetAgentSignatureVariables>;
+}
+export const getAgentSignatureRef: GetAgentSignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+getAgentSignature(dc: DataConnect, vars: GetAgentSignatureVariables, options?: ExecuteQueryOptions): QueryPromise<GetAgentSignatureData, GetAgentSignatureVariables>;
+
+interface GetAgentSignatureRef {
+  ...
+  (dc: DataConnect, vars: GetAgentSignatureVariables): QueryRef<GetAgentSignatureData, GetAgentSignatureVariables>;
+}
+export const getAgentSignatureRef: GetAgentSignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the getAgentSignatureRef:
+```typescript
+const name = getAgentSignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `GetAgentSignature` query requires an argument of type `GetAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface GetAgentSignatureVariables {
+  agentEmail: string;
+}
+```
+### Return Type
+Recall that executing the `GetAgentSignature` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `GetAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface GetAgentSignatureData {
+  agentSignatures: ({
+    id: UUIDString;
+    agentEmail: string;
+    displayName: string;
+    title?: string | null;
+    phone?: string | null;
+    contactEmail?: string | null;
+    bookMeetingUrl?: string | null;
+  } & AgentSignature_Key)[];
+}
+```
+### Using `GetAgentSignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, getAgentSignature, GetAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `GetAgentSignature` query requires an argument of type `GetAgentSignatureVariables`:
+const getAgentSignatureVars: GetAgentSignatureVariables = {
+  agentEmail: ..., 
+};
+
+// Call the `getAgentSignature()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await getAgentSignature(getAgentSignatureVars);
+// Variables can be defined inline as well.
+const { data } = await getAgentSignature({ agentEmail: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await getAgentSignature(dataConnect, getAgentSignatureVars);
+
+console.log(data.agentSignatures);
+
+// Or, you can use the `Promise` API.
+getAgentSignature(getAgentSignatureVars).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignatures);
+});
+```
+
+### Using `GetAgentSignature`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, getAgentSignatureRef, GetAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `GetAgentSignature` query requires an argument of type `GetAgentSignatureVariables`:
+const getAgentSignatureVars: GetAgentSignatureVariables = {
+  agentEmail: ..., 
+};
+
+// Call the `getAgentSignatureRef()` function to get a reference to the query.
+const ref = getAgentSignatureRef(getAgentSignatureVars);
+// Variables can be defined inline as well.
+const ref = getAgentSignatureRef({ agentEmail: ..., });
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = getAgentSignatureRef(dataConnect, getAgentSignatureVars);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.agentSignatures);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignatures);
+});
+```
+
+## GetCompanySignature
+You can execute the `GetCompanySignature` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+getCompanySignature(options?: ExecuteQueryOptions): QueryPromise<GetCompanySignatureData, undefined>;
+
+interface GetCompanySignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<GetCompanySignatureData, undefined>;
+}
+export const getCompanySignatureRef: GetCompanySignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+getCompanySignature(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<GetCompanySignatureData, undefined>;
+
+interface GetCompanySignatureRef {
+  ...
+  (dc: DataConnect): QueryRef<GetCompanySignatureData, undefined>;
+}
+export const getCompanySignatureRef: GetCompanySignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the getCompanySignatureRef:
+```typescript
+const name = getCompanySignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `GetCompanySignature` query has no variables.
+### Return Type
+Recall that executing the `GetCompanySignature` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `GetCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface GetCompanySignatureData {
+  companySignatures: ({
+    id: UUIDString;
+    greeting?: string | null;
+    logoBase64?: string | null;
+    logoMimeType?: string | null;
+    logoWidth?: number | null;
+    bannerBase64?: string | null;
+    bannerMimeType?: string | null;
+    bannerSize?: string | null;
+    companyName?: string | null;
+    website?: string | null;
+    legalName?: string | null;
+    detailsJson?: string | null;
+    tagline?: string | null;
+    disclaimer?: string | null;
+  } & CompanySignature_Key)[];
+}
+```
+### Using `GetCompanySignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, getCompanySignature } from '@dataconnect/generated';
+
+
+// Call the `getCompanySignature()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await getCompanySignature();
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await getCompanySignature(dataConnect);
+
+console.log(data.companySignatures);
+
+// Or, you can use the `Promise` API.
+getCompanySignature().then((response) => {
+  const data = response.data;
+  console.log(data.companySignatures);
+});
+```
+
+### Using `GetCompanySignature`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, getCompanySignatureRef } from '@dataconnect/generated';
+
+
+// Call the `getCompanySignatureRef()` function to get a reference to the query.
+const ref = getCompanySignatureRef();
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = getCompanySignatureRef(dataConnect);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.companySignatures);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.companySignatures);
 });
 ```
 
@@ -2198,6 +2427,551 @@ console.log(data.ticket_update);
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.ticket_update);
+});
+```
+
+## InsertAgentSignature
+You can execute the `InsertAgentSignature` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+insertAgentSignature(vars: InsertAgentSignatureVariables): MutationPromise<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+
+interface InsertAgentSignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: InsertAgentSignatureVariables): MutationRef<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+}
+export const insertAgentSignatureRef: InsertAgentSignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+insertAgentSignature(dc: DataConnect, vars: InsertAgentSignatureVariables): MutationPromise<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+
+interface InsertAgentSignatureRef {
+  ...
+  (dc: DataConnect, vars: InsertAgentSignatureVariables): MutationRef<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+}
+export const insertAgentSignatureRef: InsertAgentSignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the insertAgentSignatureRef:
+```typescript
+const name = insertAgentSignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `InsertAgentSignature` mutation requires an argument of type `InsertAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface InsertAgentSignatureVariables {
+  agentEmail: string;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+```
+### Return Type
+Recall that executing the `InsertAgentSignature` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `InsertAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface InsertAgentSignatureData {
+  agentSignature_insert: AgentSignature_Key;
+}
+```
+### Using `InsertAgentSignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, insertAgentSignature, InsertAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `InsertAgentSignature` mutation requires an argument of type `InsertAgentSignatureVariables`:
+const insertAgentSignatureVars: InsertAgentSignatureVariables = {
+  agentEmail: ..., 
+  displayName: ..., 
+  title: ..., // optional
+  phone: ..., // optional
+  contactEmail: ..., // optional
+  bookMeetingUrl: ..., // optional
+};
+
+// Call the `insertAgentSignature()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await insertAgentSignature(insertAgentSignatureVars);
+// Variables can be defined inline as well.
+const { data } = await insertAgentSignature({ agentEmail: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await insertAgentSignature(dataConnect, insertAgentSignatureVars);
+
+console.log(data.agentSignature_insert);
+
+// Or, you can use the `Promise` API.
+insertAgentSignature(insertAgentSignatureVars).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignature_insert);
+});
+```
+
+### Using `InsertAgentSignature`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, insertAgentSignatureRef, InsertAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `InsertAgentSignature` mutation requires an argument of type `InsertAgentSignatureVariables`:
+const insertAgentSignatureVars: InsertAgentSignatureVariables = {
+  agentEmail: ..., 
+  displayName: ..., 
+  title: ..., // optional
+  phone: ..., // optional
+  contactEmail: ..., // optional
+  bookMeetingUrl: ..., // optional
+};
+
+// Call the `insertAgentSignatureRef()` function to get a reference to the mutation.
+const ref = insertAgentSignatureRef(insertAgentSignatureVars);
+// Variables can be defined inline as well.
+const ref = insertAgentSignatureRef({ agentEmail: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = insertAgentSignatureRef(dataConnect, insertAgentSignatureVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.agentSignature_insert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignature_insert);
+});
+```
+
+## UpdateAgentSignature
+You can execute the `UpdateAgentSignature` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+updateAgentSignature(vars: UpdateAgentSignatureVariables): MutationPromise<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+
+interface UpdateAgentSignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: UpdateAgentSignatureVariables): MutationRef<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+}
+export const updateAgentSignatureRef: UpdateAgentSignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+updateAgentSignature(dc: DataConnect, vars: UpdateAgentSignatureVariables): MutationPromise<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+
+interface UpdateAgentSignatureRef {
+  ...
+  (dc: DataConnect, vars: UpdateAgentSignatureVariables): MutationRef<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+}
+export const updateAgentSignatureRef: UpdateAgentSignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the updateAgentSignatureRef:
+```typescript
+const name = updateAgentSignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `UpdateAgentSignature` mutation requires an argument of type `UpdateAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface UpdateAgentSignatureVariables {
+  id: UUIDString;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+```
+### Return Type
+Recall that executing the `UpdateAgentSignature` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `UpdateAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface UpdateAgentSignatureData {
+  agentSignature_update?: AgentSignature_Key | null;
+}
+```
+### Using `UpdateAgentSignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, updateAgentSignature, UpdateAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `UpdateAgentSignature` mutation requires an argument of type `UpdateAgentSignatureVariables`:
+const updateAgentSignatureVars: UpdateAgentSignatureVariables = {
+  id: ..., 
+  displayName: ..., 
+  title: ..., // optional
+  phone: ..., // optional
+  contactEmail: ..., // optional
+  bookMeetingUrl: ..., // optional
+};
+
+// Call the `updateAgentSignature()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await updateAgentSignature(updateAgentSignatureVars);
+// Variables can be defined inline as well.
+const { data } = await updateAgentSignature({ id: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await updateAgentSignature(dataConnect, updateAgentSignatureVars);
+
+console.log(data.agentSignature_update);
+
+// Or, you can use the `Promise` API.
+updateAgentSignature(updateAgentSignatureVars).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignature_update);
+});
+```
+
+### Using `UpdateAgentSignature`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, updateAgentSignatureRef, UpdateAgentSignatureVariables } from '@dataconnect/generated';
+
+// The `UpdateAgentSignature` mutation requires an argument of type `UpdateAgentSignatureVariables`:
+const updateAgentSignatureVars: UpdateAgentSignatureVariables = {
+  id: ..., 
+  displayName: ..., 
+  title: ..., // optional
+  phone: ..., // optional
+  contactEmail: ..., // optional
+  bookMeetingUrl: ..., // optional
+};
+
+// Call the `updateAgentSignatureRef()` function to get a reference to the mutation.
+const ref = updateAgentSignatureRef(updateAgentSignatureVars);
+// Variables can be defined inline as well.
+const ref = updateAgentSignatureRef({ id: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = updateAgentSignatureRef(dataConnect, updateAgentSignatureVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.agentSignature_update);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.agentSignature_update);
+});
+```
+
+## InsertCompanySignature
+You can execute the `InsertCompanySignature` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+insertCompanySignature(vars?: InsertCompanySignatureVariables): MutationPromise<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+
+interface InsertCompanySignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars?: InsertCompanySignatureVariables): MutationRef<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+}
+export const insertCompanySignatureRef: InsertCompanySignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+insertCompanySignature(dc: DataConnect, vars?: InsertCompanySignatureVariables): MutationPromise<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+
+interface InsertCompanySignatureRef {
+  ...
+  (dc: DataConnect, vars?: InsertCompanySignatureVariables): MutationRef<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+}
+export const insertCompanySignatureRef: InsertCompanySignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the insertCompanySignatureRef:
+```typescript
+const name = insertCompanySignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `InsertCompanySignature` mutation has an optional argument of type `InsertCompanySignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface InsertCompanySignatureVariables {
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
+}
+```
+### Return Type
+Recall that executing the `InsertCompanySignature` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `InsertCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface InsertCompanySignatureData {
+  companySignature_insert: CompanySignature_Key;
+}
+```
+### Using `InsertCompanySignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, insertCompanySignature, InsertCompanySignatureVariables } from '@dataconnect/generated';
+
+// The `InsertCompanySignature` mutation has an optional argument of type `InsertCompanySignatureVariables`:
+const insertCompanySignatureVars: InsertCompanySignatureVariables = {
+  greeting: ..., // optional
+  logoBase64: ..., // optional
+  logoMimeType: ..., // optional
+  logoWidth: ..., // optional
+  bannerBase64: ..., // optional
+  bannerMimeType: ..., // optional
+  bannerSize: ..., // optional
+  companyName: ..., // optional
+  website: ..., // optional
+  legalName: ..., // optional
+  detailsJson: ..., // optional
+  tagline: ..., // optional
+  disclaimer: ..., // optional
+};
+
+// Call the `insertCompanySignature()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await insertCompanySignature(insertCompanySignatureVars);
+// Variables can be defined inline as well.
+const { data } = await insertCompanySignature({ greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+// Since all variables are optional for this mutation, you can omit the `InsertCompanySignatureVariables` argument.
+const { data } = await insertCompanySignature();
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await insertCompanySignature(dataConnect, insertCompanySignatureVars);
+
+console.log(data.companySignature_insert);
+
+// Or, you can use the `Promise` API.
+insertCompanySignature(insertCompanySignatureVars).then((response) => {
+  const data = response.data;
+  console.log(data.companySignature_insert);
+});
+```
+
+### Using `InsertCompanySignature`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, insertCompanySignatureRef, InsertCompanySignatureVariables } from '@dataconnect/generated';
+
+// The `InsertCompanySignature` mutation has an optional argument of type `InsertCompanySignatureVariables`:
+const insertCompanySignatureVars: InsertCompanySignatureVariables = {
+  greeting: ..., // optional
+  logoBase64: ..., // optional
+  logoMimeType: ..., // optional
+  logoWidth: ..., // optional
+  bannerBase64: ..., // optional
+  bannerMimeType: ..., // optional
+  bannerSize: ..., // optional
+  companyName: ..., // optional
+  website: ..., // optional
+  legalName: ..., // optional
+  detailsJson: ..., // optional
+  tagline: ..., // optional
+  disclaimer: ..., // optional
+};
+
+// Call the `insertCompanySignatureRef()` function to get a reference to the mutation.
+const ref = insertCompanySignatureRef(insertCompanySignatureVars);
+// Variables can be defined inline as well.
+const ref = insertCompanySignatureRef({ greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+// Since all variables are optional for this mutation, you can omit the `InsertCompanySignatureVariables` argument.
+const ref = insertCompanySignatureRef();
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = insertCompanySignatureRef(dataConnect, insertCompanySignatureVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.companySignature_insert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.companySignature_insert);
+});
+```
+
+## UpdateCompanySignature
+You can execute the `UpdateCompanySignature` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+updateCompanySignature(vars: UpdateCompanySignatureVariables): MutationPromise<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+
+interface UpdateCompanySignatureRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: UpdateCompanySignatureVariables): MutationRef<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+}
+export const updateCompanySignatureRef: UpdateCompanySignatureRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+updateCompanySignature(dc: DataConnect, vars: UpdateCompanySignatureVariables): MutationPromise<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+
+interface UpdateCompanySignatureRef {
+  ...
+  (dc: DataConnect, vars: UpdateCompanySignatureVariables): MutationRef<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+}
+export const updateCompanySignatureRef: UpdateCompanySignatureRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the updateCompanySignatureRef:
+```typescript
+const name = updateCompanySignatureRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `UpdateCompanySignature` mutation requires an argument of type `UpdateCompanySignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface UpdateCompanySignatureVariables {
+  id: UUIDString;
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
+}
+```
+### Return Type
+Recall that executing the `UpdateCompanySignature` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `UpdateCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface UpdateCompanySignatureData {
+  companySignature_update?: CompanySignature_Key | null;
+}
+```
+### Using `UpdateCompanySignature`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, updateCompanySignature, UpdateCompanySignatureVariables } from '@dataconnect/generated';
+
+// The `UpdateCompanySignature` mutation requires an argument of type `UpdateCompanySignatureVariables`:
+const updateCompanySignatureVars: UpdateCompanySignatureVariables = {
+  id: ..., 
+  greeting: ..., // optional
+  logoBase64: ..., // optional
+  logoMimeType: ..., // optional
+  logoWidth: ..., // optional
+  bannerBase64: ..., // optional
+  bannerMimeType: ..., // optional
+  bannerSize: ..., // optional
+  companyName: ..., // optional
+  website: ..., // optional
+  legalName: ..., // optional
+  detailsJson: ..., // optional
+  tagline: ..., // optional
+  disclaimer: ..., // optional
+};
+
+// Call the `updateCompanySignature()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await updateCompanySignature(updateCompanySignatureVars);
+// Variables can be defined inline as well.
+const { data } = await updateCompanySignature({ id: ..., greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await updateCompanySignature(dataConnect, updateCompanySignatureVars);
+
+console.log(data.companySignature_update);
+
+// Or, you can use the `Promise` API.
+updateCompanySignature(updateCompanySignatureVars).then((response) => {
+  const data = response.data;
+  console.log(data.companySignature_update);
+});
+```
+
+### Using `UpdateCompanySignature`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, updateCompanySignatureRef, UpdateCompanySignatureVariables } from '@dataconnect/generated';
+
+// The `UpdateCompanySignature` mutation requires an argument of type `UpdateCompanySignatureVariables`:
+const updateCompanySignatureVars: UpdateCompanySignatureVariables = {
+  id: ..., 
+  greeting: ..., // optional
+  logoBase64: ..., // optional
+  logoMimeType: ..., // optional
+  logoWidth: ..., // optional
+  bannerBase64: ..., // optional
+  bannerMimeType: ..., // optional
+  bannerSize: ..., // optional
+  companyName: ..., // optional
+  website: ..., // optional
+  legalName: ..., // optional
+  detailsJson: ..., // optional
+  tagline: ..., // optional
+  disclaimer: ..., // optional
+};
+
+// Call the `updateCompanySignatureRef()` function to get a reference to the mutation.
+const ref = updateCompanySignatureRef(updateCompanySignatureVars);
+// Variables can be defined inline as well.
+const ref = updateCompanySignatureRef({ id: ..., greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = updateCompanySignatureRef(dataConnect, updateCompanySignatureVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.companySignature_update);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.companySignature_update);
 });
 ```
 

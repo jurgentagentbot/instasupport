@@ -23,6 +23,8 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*SearchKbChunks*](#searchkbchunks)
   - [*GetKbPagesByIds*](#getkbpagesbyids)
   - [*ListKbPageIds*](#listkbpageids)
+  - [*GetAgentSignature*](#getagentsignature)
+  - [*GetCompanySignature*](#getcompanysignature)
 - [**Mutations**](#mutations)
   - [*CreateTicket*](#createticket)
   - [*UpdateClassification*](#updateclassification)
@@ -36,6 +38,10 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*InsertKbChunk*](#insertkbchunk)
   - [*CreateDraft*](#createdraft)
   - [*SetDraftRequestedAt*](#setdraftrequestedat)
+  - [*InsertAgentSignature*](#insertagentsignature)
+  - [*UpdateAgentSignature*](#updateagentsignature)
+  - [*InsertCompanySignature*](#insertcompanysignature)
+  - [*UpdateCompanySignature*](#updatecompanysignature)
 
 # TanStack Query Firebase & TanStack React Query
 This SDK provides [React](https://react.dev/) hooks generated specific to your application, for the operations found in the connector `default`. These hooks are generated using [TanStack Query Firebase](https://react-query-firebase.invertase.dev/) by our partners at Invertase, a library built on top of [TanStack React Query v5](https://tanstack.com/query/v5/docs/framework/react/overview).
@@ -665,6 +671,180 @@ export default function ListKbPageIdsComponent() {
   // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
   if (query.isSuccess) {
     console.log(query.data.kbChunks);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## GetAgentSignature
+You can execute the `GetAgentSignature` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useGetAgentSignature(dc: DataConnect, vars: GetAgentSignatureVariables, options?: useDataConnectQueryOptions<GetAgentSignatureData>): UseDataConnectQueryResult<GetAgentSignatureData, GetAgentSignatureVariables>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useGetAgentSignature(vars: GetAgentSignatureVariables, options?: useDataConnectQueryOptions<GetAgentSignatureData>): UseDataConnectQueryResult<GetAgentSignatureData, GetAgentSignatureVariables>;
+```
+
+### Variables
+The `GetAgentSignature` Query requires an argument of type `GetAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface GetAgentSignatureVariables {
+  agentEmail: string;
+}
+```
+### Return Type
+Recall that calling the `GetAgentSignature` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `GetAgentSignature` Query is of type `GetAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface GetAgentSignatureData {
+  agentSignatures: ({
+    id: UUIDString;
+    agentEmail: string;
+    displayName: string;
+    title?: string | null;
+    phone?: string | null;
+    contactEmail?: string | null;
+    bookMeetingUrl?: string | null;
+  } & AgentSignature_Key)[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `GetAgentSignature`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, GetAgentSignatureVariables } from '@dataconnect/generated';
+import { useGetAgentSignature } from '@dataconnect/generated/react'
+
+export default function GetAgentSignatureComponent() {
+  // The `useGetAgentSignature` Query hook requires an argument of type `GetAgentSignatureVariables`:
+  const getAgentSignatureVars: GetAgentSignatureVariables = {
+    agentEmail: ..., 
+  };
+
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useGetAgentSignature(getAgentSignatureVars);
+  // Variables can be defined inline as well.
+  const query = useGetAgentSignature({ agentEmail: ..., });
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useGetAgentSignature(dataConnect, getAgentSignatureVars);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetAgentSignature(getAgentSignatureVars, options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetAgentSignature(dataConnect, getAgentSignatureVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.agentSignatures);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## GetCompanySignature
+You can execute the `GetCompanySignature` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useGetCompanySignature(dc: DataConnect, options?: useDataConnectQueryOptions<GetCompanySignatureData>): UseDataConnectQueryResult<GetCompanySignatureData, undefined>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useGetCompanySignature(options?: useDataConnectQueryOptions<GetCompanySignatureData>): UseDataConnectQueryResult<GetCompanySignatureData, undefined>;
+```
+
+### Variables
+The `GetCompanySignature` Query has no variables.
+### Return Type
+Recall that calling the `GetCompanySignature` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `GetCompanySignature` Query is of type `GetCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface GetCompanySignatureData {
+  companySignatures: ({
+    id: UUIDString;
+    greeting?: string | null;
+    logoBase64?: string | null;
+    logoMimeType?: string | null;
+    logoWidth?: number | null;
+    bannerBase64?: string | null;
+    bannerMimeType?: string | null;
+    bannerSize?: string | null;
+    companyName?: string | null;
+    website?: string | null;
+    legalName?: string | null;
+    detailsJson?: string | null;
+    tagline?: string | null;
+    disclaimer?: string | null;
+  } & CompanySignature_Key)[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `GetCompanySignature`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig } from '@dataconnect/generated';
+import { useGetCompanySignature } from '@dataconnect/generated/react'
+
+export default function GetCompanySignatureComponent() {
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useGetCompanySignature();
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useGetCompanySignature(dataConnect);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetCompanySignature(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useGetCompanySignature(dataConnect, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.companySignatures);
   }
   return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -1884,6 +2064,456 @@ export default function SetDraftRequestedAtComponent() {
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
     console.log(mutation.data.ticket_update);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## InsertAgentSignature
+You can execute the `InsertAgentSignature` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useInsertAgentSignature(options?: useDataConnectMutationOptions<InsertAgentSignatureData, FirebaseError, InsertAgentSignatureVariables>): UseDataConnectMutationResult<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useInsertAgentSignature(dc: DataConnect, options?: useDataConnectMutationOptions<InsertAgentSignatureData, FirebaseError, InsertAgentSignatureVariables>): UseDataConnectMutationResult<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+```
+
+### Variables
+The `InsertAgentSignature` Mutation requires an argument of type `InsertAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface InsertAgentSignatureVariables {
+  agentEmail: string;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+```
+### Return Type
+Recall that calling the `InsertAgentSignature` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `InsertAgentSignature` Mutation is of type `InsertAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface InsertAgentSignatureData {
+  agentSignature_insert: AgentSignature_Key;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `InsertAgentSignature`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, InsertAgentSignatureVariables } from '@dataconnect/generated';
+import { useInsertAgentSignature } from '@dataconnect/generated/react'
+
+export default function InsertAgentSignatureComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useInsertAgentSignature();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useInsertAgentSignature(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertAgentSignature(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertAgentSignature(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useInsertAgentSignature` Mutation requires an argument of type `InsertAgentSignatureVariables`:
+  const insertAgentSignatureVars: InsertAgentSignatureVariables = {
+    agentEmail: ..., 
+    displayName: ..., 
+    title: ..., // optional
+    phone: ..., // optional
+    contactEmail: ..., // optional
+    bookMeetingUrl: ..., // optional
+  };
+  mutation.mutate(insertAgentSignatureVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ agentEmail: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(insertAgentSignatureVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.agentSignature_insert);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## UpdateAgentSignature
+You can execute the `UpdateAgentSignature` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useUpdateAgentSignature(options?: useDataConnectMutationOptions<UpdateAgentSignatureData, FirebaseError, UpdateAgentSignatureVariables>): UseDataConnectMutationResult<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useUpdateAgentSignature(dc: DataConnect, options?: useDataConnectMutationOptions<UpdateAgentSignatureData, FirebaseError, UpdateAgentSignatureVariables>): UseDataConnectMutationResult<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+```
+
+### Variables
+The `UpdateAgentSignature` Mutation requires an argument of type `UpdateAgentSignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface UpdateAgentSignatureVariables {
+  id: UUIDString;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+```
+### Return Type
+Recall that calling the `UpdateAgentSignature` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `UpdateAgentSignature` Mutation is of type `UpdateAgentSignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface UpdateAgentSignatureData {
+  agentSignature_update?: AgentSignature_Key | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `UpdateAgentSignature`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, UpdateAgentSignatureVariables } from '@dataconnect/generated';
+import { useUpdateAgentSignature } from '@dataconnect/generated/react'
+
+export default function UpdateAgentSignatureComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useUpdateAgentSignature();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useUpdateAgentSignature(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useUpdateAgentSignature(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useUpdateAgentSignature(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useUpdateAgentSignature` Mutation requires an argument of type `UpdateAgentSignatureVariables`:
+  const updateAgentSignatureVars: UpdateAgentSignatureVariables = {
+    id: ..., 
+    displayName: ..., 
+    title: ..., // optional
+    phone: ..., // optional
+    contactEmail: ..., // optional
+    bookMeetingUrl: ..., // optional
+  };
+  mutation.mutate(updateAgentSignatureVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ id: ..., displayName: ..., title: ..., phone: ..., contactEmail: ..., bookMeetingUrl: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(updateAgentSignatureVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.agentSignature_update);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## InsertCompanySignature
+You can execute the `InsertCompanySignature` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useInsertCompanySignature(options?: useDataConnectMutationOptions<InsertCompanySignatureData, FirebaseError, InsertCompanySignatureVariables | void>): UseDataConnectMutationResult<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useInsertCompanySignature(dc: DataConnect, options?: useDataConnectMutationOptions<InsertCompanySignatureData, FirebaseError, InsertCompanySignatureVariables | void>): UseDataConnectMutationResult<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+```
+
+### Variables
+The `InsertCompanySignature` Mutation has an optional argument of type `InsertCompanySignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface InsertCompanySignatureVariables {
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
+}
+```
+### Return Type
+Recall that calling the `InsertCompanySignature` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `InsertCompanySignature` Mutation is of type `InsertCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface InsertCompanySignatureData {
+  companySignature_insert: CompanySignature_Key;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `InsertCompanySignature`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, InsertCompanySignatureVariables } from '@dataconnect/generated';
+import { useInsertCompanySignature } from '@dataconnect/generated/react'
+
+export default function InsertCompanySignatureComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useInsertCompanySignature();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useInsertCompanySignature(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertCompanySignature(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useInsertCompanySignature(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useInsertCompanySignature` Mutation has an optional argument of type `InsertCompanySignatureVariables`:
+  const insertCompanySignatureVars: InsertCompanySignatureVariables = {
+    greeting: ..., // optional
+    logoBase64: ..., // optional
+    logoMimeType: ..., // optional
+    logoWidth: ..., // optional
+    bannerBase64: ..., // optional
+    bannerMimeType: ..., // optional
+    bannerSize: ..., // optional
+    companyName: ..., // optional
+    website: ..., // optional
+    legalName: ..., // optional
+    detailsJson: ..., // optional
+    tagline: ..., // optional
+    disclaimer: ..., // optional
+  };
+  mutation.mutate(insertCompanySignatureVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+  // Since all variables are optional for this Mutation, you can omit the `InsertCompanySignatureVariables` argument.
+  mutation.mutate();
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  // Since all variables are optional for this Mutation, you can provide options without providing any variables.
+  // To do so, you must pass `undefined` where you would normally pass the variables.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(insertCompanySignatureVars /** or undefined */, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.companySignature_insert);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## UpdateCompanySignature
+You can execute the `UpdateCompanySignature` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useUpdateCompanySignature(options?: useDataConnectMutationOptions<UpdateCompanySignatureData, FirebaseError, UpdateCompanySignatureVariables>): UseDataConnectMutationResult<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useUpdateCompanySignature(dc: DataConnect, options?: useDataConnectMutationOptions<UpdateCompanySignatureData, FirebaseError, UpdateCompanySignatureVariables>): UseDataConnectMutationResult<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+```
+
+### Variables
+The `UpdateCompanySignature` Mutation requires an argument of type `UpdateCompanySignatureVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface UpdateCompanySignatureVariables {
+  id: UUIDString;
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
+}
+```
+### Return Type
+Recall that calling the `UpdateCompanySignature` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `UpdateCompanySignature` Mutation is of type `UpdateCompanySignatureData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface UpdateCompanySignatureData {
+  companySignature_update?: CompanySignature_Key | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `UpdateCompanySignature`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, UpdateCompanySignatureVariables } from '@dataconnect/generated';
+import { useUpdateCompanySignature } from '@dataconnect/generated/react'
+
+export default function UpdateCompanySignatureComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useUpdateCompanySignature();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useUpdateCompanySignature(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useUpdateCompanySignature(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useUpdateCompanySignature(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useUpdateCompanySignature` Mutation requires an argument of type `UpdateCompanySignatureVariables`:
+  const updateCompanySignatureVars: UpdateCompanySignatureVariables = {
+    id: ..., 
+    greeting: ..., // optional
+    logoBase64: ..., // optional
+    logoMimeType: ..., // optional
+    logoWidth: ..., // optional
+    bannerBase64: ..., // optional
+    bannerMimeType: ..., // optional
+    bannerSize: ..., // optional
+    companyName: ..., // optional
+    website: ..., // optional
+    legalName: ..., // optional
+    detailsJson: ..., // optional
+    tagline: ..., // optional
+    disclaimer: ..., // optional
+  };
+  mutation.mutate(updateCompanySignatureVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ id: ..., greeting: ..., logoBase64: ..., logoMimeType: ..., logoWidth: ..., bannerBase64: ..., bannerMimeType: ..., bannerSize: ..., companyName: ..., website: ..., legalName: ..., detailsJson: ..., tagline: ..., disclaimer: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(updateCompanySignatureVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.companySignature_update);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }

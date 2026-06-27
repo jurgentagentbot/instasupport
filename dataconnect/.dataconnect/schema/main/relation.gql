@@ -1,3 +1,323 @@
+extend type AgentSignature {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "AgentSignature", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table.
+  """
+  _count: Int! @fdc_generated(from: "AgentSignature.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `agentEmail` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  agentEmail_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.agentEmail", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `bookMeetingUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bookMeetingUrl_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.bookMeetingUrl", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `contactEmail` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  contactEmail_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.contactEmail", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `displayName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  displayName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.displayName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `phone` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  phone_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.phone", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `title` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  title_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.title", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `AgentSignature` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  updatedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature.updatedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `createdAt` field in the `AgentSignature` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "AgentSignature.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `updatedAt` field in the `AgentSignature` table.
+  """
+  updatedAt_min: Timestamp @fdc_generated(from: "AgentSignature.updatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `AgentSignature` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "AgentSignature.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `updatedAt` field in the `AgentSignature` table.
+  """
+  updatedAt_max: Timestamp @fdc_generated(from: "AgentSignature.updatedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "AgentSignature.id", purpose: ENTITY_ID)
+}
+extend type CompanySignature {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "CompanySignature", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table.
+  """
+  _count: Int! @fdc_generated(from: "CompanySignature.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `bannerBase64` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bannerBase64_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.bannerBase64", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `bannerMimeType` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bannerMimeType_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.bannerMimeType", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `bannerSize` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bannerSize_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.bannerSize", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `companyName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  companyName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.companyName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `detailsJson` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  detailsJson_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.detailsJson", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `disclaimer` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  disclaimer_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.disclaimer", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `greeting` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  greeting_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.greeting", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `key` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  key_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.key", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `legalName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  legalName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.legalName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `logoBase64` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  logoBase64_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.logoBase64", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `logoMimeType` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  logoMimeType_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.logoMimeType", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `logoWidth` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  logoWidth_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.logoWidth", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `tagline` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  tagline_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.tagline", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  updatedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.updatedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CompanySignature` table where the `website` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  website_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature.website", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `logoWidth` field in the `CompanySignature` table.
+  """
+  logoWidth_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "CompanySignature.logoWidth", purpose: QUERY_SUM)
+  """
+  ✨ Average the `logoWidth` field in the `CompanySignature` table.
+  """
+  logoWidth_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "CompanySignature.logoWidth", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `createdAt` field in the `CompanySignature` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "CompanySignature.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `logoWidth` field in the `CompanySignature` table.
+  """
+  logoWidth_min: Int @fdc_generated(from: "CompanySignature.logoWidth", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `updatedAt` field in the `CompanySignature` table.
+  """
+  updatedAt_min: Timestamp @fdc_generated(from: "CompanySignature.updatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `CompanySignature` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "CompanySignature.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `logoWidth` field in the `CompanySignature` table.
+  """
+  logoWidth_max: Int @fdc_generated(from: "CompanySignature.logoWidth", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `updatedAt` field in the `CompanySignature` table.
+  """
+  updatedAt_max: Timestamp @fdc_generated(from: "CompanySignature.updatedAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "CompanySignature.id", purpose: ENTITY_ID)
+}
 extend type Draft {
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.

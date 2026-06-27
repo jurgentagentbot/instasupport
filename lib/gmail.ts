@@ -9,6 +9,7 @@
 import { google, gmail_v1 } from 'googleapis';
 import sanitizeHtml from 'sanitize-html';
 import { existsSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { Conversation, Message } from './mockData';
 
@@ -363,11 +364,97 @@ export async function fetchInboxTickets(maxThreads = 20): Promise<InboxTicket[]>
   return tickets;
 }
 
+// What to send as a reply. `text` is always required (the plain-text fallback);
+// `html` and any `inlineImages` are added when the agent has a signature (see
+// lib/signature-render.ts). Each image travels inside the email as an inline
+// attachment referenced by `cid:<cid>` (e.g. cid:logo, cid:banner), so it renders
+// without external loading.
+export interface OutgoingReply {
+  text: string;
+  html?: string;
+  inlineImages?: { cid: string; base64: string; mimeType: string }[];
+}
+
+// Base64-encode for a MIME body part, wrapped at 76 chars per line (RFC 2045).
+function encodeBase64Lines(input: Buffer | string): string {
+  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input;
+  return buf.toString('base64').replace(/(.{76})/g, '$1\r\n');
+}
+
+// Build the content section of the email (from the top-level Content-Type header
+// through the body). Three shapes, simplest first:
+//   • text only             → text/plain
+//   • text + html           → multipart/alternative
+//   • text + html + images  → multipart/related { alternative, inline image(s) }
+function buildReplyContent(message: OutgoingReply): string {
+  const textPart = encodeBase64Lines(message.text);
+
+  if (!message.html) {
+    return [
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      textPart,
+    ].join('\r\n');
+  }
+
+  const altBoundary = `alt_${randomUUID()}`;
+  const alternative = [
+    `--${altBoundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    textPart,
+    `--${altBoundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    encodeBase64Lines(message.html),
+    `--${altBoundary}--`,
+  ].join('\r\n');
+
+  const images = message.inlineImages ?? [];
+  if (images.length === 0) {
+    return [`Content-Type: multipart/alternative; boundary="${altBoundary}"`, '', alternative].join(
+      '\r\n',
+    );
+  }
+
+  // multipart/related: the alternative (text + html) as the first part, then one
+  // inline image part per image, each addressable from the HTML via cid:<cid>.
+  const relBoundary = `rel_${randomUUID()}`;
+  const parts: string[] = [
+    `Content-Type: multipart/related; boundary="${relBoundary}"`,
+    '',
+    `--${relBoundary}`,
+    `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+    '',
+    alternative,
+  ];
+  for (const img of images) {
+    const ext = img.mimeType.split('/')[1] || 'png';
+    parts.push(
+      `--${relBoundary}`,
+      `Content-Type: ${img.mimeType}`,
+      'Content-Transfer-Encoding: base64',
+      `Content-ID: <${img.cid}>`,
+      `Content-Disposition: inline; filename="${img.cid}.${ext}"`,
+      '',
+      encodeBase64Lines(Buffer.from(img.base64, 'base64')),
+    );
+  }
+  parts.push(`--${relBoundary}--`);
+  return parts.join('\r\n');
+}
+
 // Send a reply into an existing Gmail thread, as the connected mailbox. Threads
 // it correctly (To = the customer, Re: subject, In-Reply-To/References set) so the
 // customer sees a normal reply. Requires the gmail.send scope (re-run
 // `npm run authorize`). Returns the sent message's Gmail id.
-export async function sendReplyInThread(threadId: string, body: string): Promise<string> {
+export async function sendReplyInThread(
+  threadId: string,
+  message: OutgoingReply,
+): Promise<string> {
   const gmail = gmailClient();
   const profile = await gmail.users.getProfile({ userId: 'me' });
   const myAddress = (profile.data.emailAddress ?? '').toLowerCase();
@@ -398,21 +485,19 @@ export async function sendReplyInThread(threadId: string, body: string): Promise
     .filter(Boolean)
     .join(' ');
 
-  // Filter only the OPTIONAL header lines, then join the body with the mandatory
-  // blank separator line (kept out of the filter so it can't be dropped).
-  const headers = [
+  // The envelope headers (filter only the OPTIONAL ones); the Content-Type and
+  // body — which vary by whether there's HTML / a banner — are built separately.
+  const envelope = [
     `To: ${to}`,
     `Subject: ${encodeHeader(subject)}`,
     lastMsgId ? `In-Reply-To: ${lastMsgId}` : '',
     references ? `References: ${references}` : '',
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64',
   ]
     .filter(Boolean)
     .join('\r\n');
-  const encodedBody = Buffer.from(body, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
-  const raw = Buffer.from(`${headers}\r\n\r\n${encodedBody}`, 'utf8').toString('base64url');
+  const content = buildReplyContent(message);
+  const raw = Buffer.from(`${envelope}\r\n${content}`, 'utf8').toString('base64url');
   const sent = await gmail.users.messages.send({ userId: 'me', requestBody: { raw, threadId } });
   return sent.data.id ?? '';
 }

@@ -190,3 +190,121 @@ mutation CreateDraft(
 mutation SetDraftRequestedAt($id: UUID!, $draftRequestedAt: Timestamp) @auth(level: NO_ACCESS) {
   ticket_update(id: $id, data: { draftRequestedAt: $draftRequestedAt })
 }
+
+# 13. Create / update an agent's PERSONAL signature. The route reads-by-email first
+# (agentEmail is unique) and calls insert or update accordingly. The owner email
+# is set server-side from the session, never trusted from the client.
+mutation InsertAgentSignature(
+  $agentEmail: String!
+  $displayName: String!
+  $title: String
+  $phone: String
+  $contactEmail: String
+  $bookMeetingUrl: String
+) @auth(level: NO_ACCESS) {
+  agentSignature_insert(
+    data: {
+      agentEmail: $agentEmail
+      displayName: $displayName
+      title: $title
+      phone: $phone
+      contactEmail: $contactEmail
+      bookMeetingUrl: $bookMeetingUrl
+    }
+  )
+}
+
+mutation UpdateAgentSignature(
+  $id: UUID!
+  $displayName: String!
+  $title: String
+  $phone: String
+  $contactEmail: String
+  $bookMeetingUrl: String
+) @auth(level: NO_ACCESS) {
+  agentSignature_update(
+    id: $id
+    data: {
+      displayName: $displayName
+      title: $title
+      phone: $phone
+      contactEmail: $contactEmail
+      bookMeetingUrl: $bookMeetingUrl
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+# 14. Create / update the SHARED company signature/branding. One row, keyed on a
+# constant "default"; the route reads it first and inserts or updates accordingly.
+mutation InsertCompanySignature(
+  $greeting: String
+  $logoBase64: String
+  $logoMimeType: String
+  $logoWidth: Int
+  $bannerBase64: String
+  $bannerMimeType: String
+  $bannerSize: String
+  $companyName: String
+  $website: String
+  $legalName: String
+  $detailsJson: String
+  $tagline: String
+  $disclaimer: String
+) @auth(level: NO_ACCESS) {
+  companySignature_insert(
+    data: {
+      key: "default"
+      greeting: $greeting
+      logoBase64: $logoBase64
+      logoMimeType: $logoMimeType
+      logoWidth: $logoWidth
+      bannerBase64: $bannerBase64
+      bannerMimeType: $bannerMimeType
+      bannerSize: $bannerSize
+      companyName: $companyName
+      website: $website
+      legalName: $legalName
+      detailsJson: $detailsJson
+      tagline: $tagline
+      disclaimer: $disclaimer
+    }
+  )
+}
+
+mutation UpdateCompanySignature(
+  $id: UUID!
+  $greeting: String
+  $logoBase64: String
+  $logoMimeType: String
+  $logoWidth: Int
+  $bannerBase64: String
+  $bannerMimeType: String
+  $bannerSize: String
+  $companyName: String
+  $website: String
+  $legalName: String
+  $detailsJson: String
+  $tagline: String
+  $disclaimer: String
+) @auth(level: NO_ACCESS) {
+  companySignature_update(
+    id: $id
+    data: {
+      greeting: $greeting
+      logoBase64: $logoBase64
+      logoMimeType: $logoMimeType
+      logoWidth: $logoWidth
+      bannerBase64: $bannerBase64
+      bannerMimeType: $bannerMimeType
+      bannerSize: $bannerSize
+      companyName: $companyName
+      website: $website
+      legalName: $legalName
+      detailsJson: $detailsJson
+      tagline: $tagline
+      disclaimer: $disclaimer
+      updatedAt_expr: "request.time"
+    }
+  )
+}

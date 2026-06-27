@@ -212,6 +212,49 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     }
   }
 
+  // Hand several tickets to the classifier at once. There's no bulk endpoint, so
+  // we reuse the single-ticket /api/tickets/classify call for each one in parallel
+  // and refresh once at the end. "Classify all unclassified" only sends tickets
+  // that have no label yet (no tags); "Re-classify all" sends every ticket.
+  async function classifyMany(ticketIds: string[]) {
+    if (ticketIds.length === 0) return;
+    setClassifying(true);
+    try {
+      await Promise.allSettled(
+        ticketIds.map((id) =>
+          fetch('/api/tickets/classify', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ ticketId: id }),
+          })
+        )
+      );
+      // n8n posts the labels back asynchronously, so refresh after a short beat;
+      // any that are still in flight land on a later auto-refresh.
+      setTimeout(loadTickets, 2000);
+    } finally {
+      setClassifying(false);
+    }
+  }
+
+  function handleClassifyAll() {
+    classifyMany(data.filter((d) => d.ticketStatus && d.tags.length === 0).map((d) => d.id));
+  }
+
+  function handleReclassifyAll() {
+    classifyMany(data.filter((d) => d.ticketStatus).map((d) => d.id));
+  }
+
+  // Assign a ticket to a teammate by email, then refresh from the DB.
+  async function handleAssign(ticketId: string, email: string) {
+    await fetch('/api/tickets/assign', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ticketId, assignTo: email }),
+    });
+    await loadTickets();
+  }
+
   // Ask the n8n draft-writer for an AI reply draft (the Copilot tab's button).
   // Like classify, the draft arrives asynchronously via the internal callback;
   // refreshing right away picks up the "Drafting…" stamp so the tab shows
@@ -452,13 +495,18 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         claiming={claiming}
         classifying={classifying}
         onSelect={handleSelect}
-        onBack={() => router.push('/')}
         onClaim={handleClaim}
         onClassify={handleClassify}
+        onClassifyAll={handleClassifyAll}
+        onReclassifyAll={handleReclassifyAll}
+        onAssign={handleAssign}
         onResolve={(id) => handleStatusChange(id, 'resolved')}
         onReopen={(id) => handleStatusChange(id, 'open')}
+        onStatus={(id, status) => handleStatusChange(id, status)}
         onSend={handleSend}
         onDraft={handleDraft}
+        onMove={handleMove}
+        onSync={handleSync}
         onRefresh={loadTickets}
         onSignOut={handleSignOut}
       />
@@ -559,6 +607,9 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
             activeId={activeId}
             onSelect={handleSelect}
             onMove={handleMove}
+            onClassifyAll={handleClassifyAll}
+            onReclassifyAll={handleReclassifyAll}
+            onSync={handleSync}
           />
           {drawerOpen && (
             <div className="drawer-backdrop" onClick={closeDrawer}>

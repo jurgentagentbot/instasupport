@@ -6,6 +6,7 @@
 
 import { adminGraphql } from './dataconnect-admin';
 import { fetchInboxTickets } from './gmail';
+import { listDirectoryUsers } from './auth';
 import type { Conversation } from './mockData';
 
 export interface DraftRow {
@@ -104,6 +105,13 @@ const CLAIM_TICKET = `
     )
   }`;
 
+// Force-assign a ticket to any team member by email (no status gate — works on
+// open, claimed, and resolved tickets alike).
+const ASSIGN_TICKET = `
+  mutation AssignTicket($id: UUID!, $email: String!) {
+    ticket_update(id: $id, data: { claimedBy: $email, status: "claimed" })
+  }`;
+
 // Single-field updates: mark read/unread, and resolve/re-open.
 const SET_READ = `
   mutation SetRead($id: UUID!, $isRead: Boolean!) {
@@ -160,6 +168,47 @@ const ADD_REPLY = `
 export async function listTickets(): Promise<TicketRow[]> {
   const { tickets } = await adminGraphql<{ tickets: TicketRow[] }>(LIST_TICKETS);
   return tickets;
+}
+
+export interface Agent {
+  email: string;
+  name: string;
+  claimed: number;
+}
+
+// The people who use the hub — one source of truth for both the Users settings
+// page and the "assign to" dropdown, so the two can never drift. All real, no
+// invented teammates. Combines three honest signals:
+//   • Firebase Auth sign-ins (anyone who can log in)
+//   • distinct ticket claimers (claimedBy on tickets)
+//   • the current caller
+export async function listAgents(currentUserEmail?: string | null): Promise<Agent[]> {
+  const tickets = await listTickets();
+  let signIns: { email: string; name: string }[] = [];
+  try {
+    signIns = await listDirectoryUsers();
+  } catch {
+    // If the auth directory is briefly unavailable, fall back to claim-derived
+    // agents rather than failing the whole list.
+  }
+
+  // Count how many tickets each agent email has claimed.
+  const claims = new Map<string, number>();
+  for (const t of tickets) {
+    if (t.claimedBy) claims.set(t.claimedBy, (claims.get(t.claimedBy) ?? 0) + 1);
+  }
+  // Prefer a real display name from Auth; fall back to the email's local part.
+  const names = new Map<string, string>();
+  for (const u of signIns) names.set(u.email, u.name);
+
+  const emails = new Set<string>([...signIns.map((u) => u.email), ...claims.keys()]);
+  if (currentUserEmail) emails.add(currentUserEmail);
+
+  return [...emails].sort().map((email) => ({
+    email,
+    name: names.get(email) ?? email.split('@')[0],
+    claimed: claims.get(email) ?? 0,
+  }));
 }
 
 // Idempotent on gmailThreadId: re-ingesting the same thread returns the existing
@@ -258,6 +307,12 @@ export async function syncInboxToTickets(): Promise<{ created: number; total: nu
     }
   }
   return { created, total: emails.length };
+}
+
+// Assign a ticket to any team member by email (manager/admin action; no race
+// guard needed — last write wins, same as a standard reassignment flow).
+export async function assignTicket(ticketId: string, email: string): Promise<void> {
+  await adminGraphql(ASSIGN_TICKET, { id: ticketId, email });
 }
 
 // Returns true if this caller won the claim, false if it was already taken.

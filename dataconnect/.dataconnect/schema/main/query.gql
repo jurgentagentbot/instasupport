@@ -1,5 +1,43 @@
 extend type Query {
   """
+  ✨ Look up a single `AgentSignature` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
+  """
+  agentSignature(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: AgentSignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: AgentSignature_FirstRow
+  ): AgentSignature @fdc_generated(from: "AgentSignature", purpose: QUERY_SINGLE)
+  """
+  ✨ Look up a single `CompanySignature` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
+  """
+  companySignature(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: CompanySignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: CompanySignature_FirstRow
+  ): CompanySignature @fdc_generated(from: "CompanySignature", purpose: QUERY_SINGLE)
+  """
   ✨ Look up a single `Draft` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
   """
   draft(
@@ -75,6 +113,74 @@ extend type Query {
     """
     first: TicketReply_FirstRow
   ): TicketReply @fdc_generated(from: "TicketReply", purpose: QUERY_SINGLE)
+  """
+  ✨ List `AgentSignature` objects in the table and return selected fields, optionally filtered by `where` conditions
+  """
+  agentSignatures(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: AgentSignature_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [AgentSignature_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: AgentSignature_Having
+  ): [AgentSignature!]! @fdc_generated(from: "AgentSignature", purpose: QUERY_MULTIPLE)
+  """
+  ✨ List `CompanySignature` objects in the table and return selected fields, optionally filtered by `where` conditions
+  """
+  companySignatures(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: CompanySignature_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [CompanySignature_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: CompanySignature_Having
+  ): [CompanySignature!]! @fdc_generated(from: "CompanySignature", purpose: QUERY_MULTIPLE)
   """
   ✨ List `Draft` objects in the table and return selected fields, optionally filtered by `where` conditions
   """

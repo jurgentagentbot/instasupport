@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import Avatar from './Avatar';
 import { Conversation } from '@/lib/mockData';
@@ -31,21 +31,69 @@ const ALLOWED_MOVES: Record<string, ColumnKey[]> = {
 // (already filtered + sorted by the parent), bucketed by ticketStatus. Clicking a
 // card opens that ticket in the slide-over drawer; dragging a card to another
 // column moves it (onMove), reusing the same claim / resolve / block actions.
+function OverflowMenu({ items }: { items: { label: string; onClick: () => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  return (
+    <div className="mb-overflow" ref={ref}>
+      <button className="mb-overflow__btn" title="More options" onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      {open && (
+        <div className="mb-overflow__menu">
+          {items.map((item) => (
+            <button key={item.label} onClick={() => { item.onClick(); setOpen(false); }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PipelineBoard({
   items,
   activeId,
   onSelect,
   onMove,
+  onClassifyAll,
+  onReclassifyAll,
+  onSync,
 }: {
   items: Conversation[];
   activeId: string | null;
   onSelect: (id: string) => void;
   onMove: (id: string, toColumn: ColumnKey) => void;
+  onClassifyAll: () => void;
+  onReclassifyAll: () => void;
+  onSync: () => Promise<void> | void;
 }) {
   // The card currently being dragged (its current status drives drop validity)
   // and the column hovered over, so we can highlight valid / active drop targets.
   const [dragStatus, setDragStatus] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<ColumnKey | null>(null);
+
+  // Free-text filter across the whole board: match the sender name or the
+  // preview text, case-insensitively. Empty query shows everything.
+  const [query, setQuery] = useState('');
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (d) => d.name.toLowerCase().includes(q) || (d.preview ?? '').toLowerCase().includes(q),
+    );
+  }, [items, query]);
 
   const allowedFor = (status: string | null) => (status ? ALLOWED_MOVES[status] ?? [] : []);
 
@@ -56,9 +104,30 @@ export default function PipelineBoard({
 
   return (
     <section className="pane board">
+      <div className="board__search-row">
+        <div className="board__search">
+          <Icon name="search" />
+          <input
+            type="text"
+            placeholder="Search the board…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" className="board__search-clear" title="Clear" onClick={() => setQuery('')}>
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
+        <OverflowMenu items={[
+          { label: 'Sync inbox', onClick: onSync },
+          { label: 'Classify all unclassified', onClick: onClassifyAll },
+          { label: 'Re-classify all tickets', onClick: onReclassifyAll },
+        ]} />
+      </div>
       <div className="board__cols">
         {COLUMNS.map((col) => {
-          const cards = items.filter((d) => d.ticketStatus === col.status);
+          const cards = filtered.filter((d) => d.ticketStatus === col.status);
           const isTarget = allowedFor(dragStatus).includes(col.key);
           return (
             <div

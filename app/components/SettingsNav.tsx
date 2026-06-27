@@ -14,12 +14,15 @@ import { clientAuth } from '@/lib/firebase-client';
 // The settings sub-menu: one entry per section, in display order.
 const SECTIONS: { href: string; icon: string; label: string }[] = [
   { href: '/settings/account', icon: 'business', label: 'Account settings' },
+  { href: '/settings/signature', icon: 'edit_note', label: 'My signature' },
+  { href: '/settings/company', icon: 'public', label: 'Company branding' },
   { href: '/settings/users', icon: 'groups', label: 'Users' },
   { href: '/settings/labels', icon: 'tag', label: 'Labels' },
   { href: '/settings/agents', icon: 'auto_awesome', label: 'Agents (n8n)' },
   { href: '/settings/integrations', icon: 'link', label: 'Integrations' },
   { href: '/settings/webhooks', icon: 'sync', label: 'Webhooks' },
   { href: '/settings/inboxes', icon: 'inbox', label: 'Inboxes' },
+  { href: '/settings/knowledge-base', icon: 'library_books', label: 'Knowledge base' },
 ];
 
 // First letters of up to two words, e.g. "Nina Dewael" → "ND" (same as the rail).

@@ -94,3 +94,38 @@ query ListKbPageIds($limit: Int!) @auth(level: NO_ACCESS) {
     notionPageId
   }
 }
+
+# 7. An agent's saved PERSONAL signature, looked up by their login email (unique).
+# Server-only — read via the admin client when rendering the Settings page and
+# when appending the signature to an outgoing reply.
+query GetAgentSignature($agentEmail: String!) @auth(level: NO_ACCESS) {
+  agentSignatures(where: { agentEmail: { eq: $agentEmail } }, limit: 1) {
+    id
+    agentEmail
+    displayName
+    title
+    phone
+    contactEmail
+    bookMeetingUrl
+  }
+}
+
+# 8. The SHARED company signature/branding (the single "default" row).
+query GetCompanySignature @auth(level: NO_ACCESS) {
+  companySignatures(where: { key: { eq: "default" } }, limit: 1) {
+    id
+    greeting
+    logoBase64
+    logoMimeType
+    logoWidth
+    bannerBase64
+    bannerMimeType
+    bannerSize
+    companyName
+    website
+    legalName
+    detailsJson
+    tagline
+    disclaimer
+  }
+}

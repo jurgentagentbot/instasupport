@@ -22,6 +22,11 @@ export interface AddReplyVariables {
   gmailMessageId: string;
 }
 
+export interface AgentSignature_Key {
+  id: UUIDString;
+  __typename?: 'AgentSignature_Key';
+}
+
 export interface ArchiveTicketData {
   ticket_update?: Ticket_Key | null;
 }
@@ -36,6 +41,11 @@ export interface ClaimTicketData {
 
 export interface ClaimTicketVariables {
   id: UUIDString;
+}
+
+export interface CompanySignature_Key {
+  id: UUIDString;
+  __typename?: 'CompanySignature_Key';
 }
 
 export interface CreateDraftData {
@@ -94,6 +104,41 @@ export interface Draft_Key {
   __typename?: 'Draft_Key';
 }
 
+export interface GetAgentSignatureData {
+  agentSignatures: ({
+    id: UUIDString;
+    agentEmail: string;
+    displayName: string;
+    title?: string | null;
+    phone?: string | null;
+    contactEmail?: string | null;
+    bookMeetingUrl?: string | null;
+  } & AgentSignature_Key)[];
+}
+
+export interface GetAgentSignatureVariables {
+  agentEmail: string;
+}
+
+export interface GetCompanySignatureData {
+  companySignatures: ({
+    id: UUIDString;
+    greeting?: string | null;
+    logoBase64?: string | null;
+    logoMimeType?: string | null;
+    logoWidth?: number | null;
+    bannerBase64?: string | null;
+    bannerMimeType?: string | null;
+    bannerSize?: string | null;
+    companyName?: string | null;
+    website?: string | null;
+    legalName?: string | null;
+    detailsJson?: string | null;
+    tagline?: string | null;
+    disclaimer?: string | null;
+  } & CompanySignature_Key)[];
+}
+
 export interface GetKbPagesByIdsData {
   kbChunks: ({
     notionPageId: string;
@@ -150,6 +195,39 @@ export interface GetTicketData {
 
 export interface GetTicketVariables {
   id: UUIDString;
+}
+
+export interface InsertAgentSignatureData {
+  agentSignature_insert: AgentSignature_Key;
+}
+
+export interface InsertAgentSignatureVariables {
+  agentEmail: string;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+
+export interface InsertCompanySignatureData {
+  companySignature_insert: CompanySignature_Key;
+}
+
+export interface InsertCompanySignatureVariables {
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
 }
 
 export interface InsertKbChunkData {
@@ -254,6 +332,19 @@ export interface Ticket_Key {
   __typename?: 'Ticket_Key';
 }
 
+export interface UpdateAgentSignatureData {
+  agentSignature_update?: AgentSignature_Key | null;
+}
+
+export interface UpdateAgentSignatureVariables {
+  id: UUIDString;
+  displayName: string;
+  title?: string | null;
+  phone?: string | null;
+  contactEmail?: string | null;
+  bookMeetingUrl?: string | null;
+}
+
 export interface UpdateClassificationData {
   ticket_update?: Ticket_Key | null;
 }
@@ -265,6 +356,123 @@ export interface UpdateClassificationVariables {
   classificationReasoning?: string | null;
   classificationSource: string;
 }
+
+export interface UpdateCompanySignatureData {
+  companySignature_update?: CompanySignature_Key | null;
+}
+
+export interface UpdateCompanySignatureVariables {
+  id: UUIDString;
+  greeting?: string | null;
+  logoBase64?: string | null;
+  logoMimeType?: string | null;
+  logoWidth?: number | null;
+  bannerBase64?: string | null;
+  bannerMimeType?: string | null;
+  bannerSize?: string | null;
+  companyName?: string | null;
+  website?: string | null;
+  legalName?: string | null;
+  detailsJson?: string | null;
+  tagline?: string | null;
+  disclaimer?: string | null;
+}
+
+interface ListTicketsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<ListTicketsData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
+  operationName: string;
+}
+export const listTicketsRef: ListTicketsRef;
+
+export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+
+interface GetTicketRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  operationName: string;
+}
+export const getTicketRef: GetTicketRef;
+
+export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+
+interface GetTicketByThreadIdRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  operationName: string;
+}
+export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
+
+export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+
+interface SearchKbChunksRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  operationName: string;
+}
+export const searchKbChunksRef: SearchKbChunksRef;
+
+export function searchKbChunks(vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+export function searchKbChunks(dc: DataConnect, vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
+
+interface GetKbPagesByIdsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+  operationName: string;
+}
+export const getKbPagesByIdsRef: GetKbPagesByIdsRef;
+
+export function getKbPagesByIds(vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+export function getKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
+
+interface ListKbPageIdsRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
+  operationName: string;
+}
+export const listKbPageIdsRef: ListKbPageIdsRef;
+
+export function listKbPageIds(vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
+export function listKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
+
+interface GetAgentSignatureRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: GetAgentSignatureVariables): QueryRef<GetAgentSignatureData, GetAgentSignatureVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: GetAgentSignatureVariables): QueryRef<GetAgentSignatureData, GetAgentSignatureVariables>;
+  operationName: string;
+}
+export const getAgentSignatureRef: GetAgentSignatureRef;
+
+export function getAgentSignature(vars: GetAgentSignatureVariables, options?: ExecuteQueryOptions): QueryPromise<GetAgentSignatureData, GetAgentSignatureVariables>;
+export function getAgentSignature(dc: DataConnect, vars: GetAgentSignatureVariables, options?: ExecuteQueryOptions): QueryPromise<GetAgentSignatureData, GetAgentSignatureVariables>;
+
+interface GetCompanySignatureRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<GetCompanySignatureData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<GetCompanySignatureData, undefined>;
+  operationName: string;
+}
+export const getCompanySignatureRef: GetCompanySignatureRef;
+
+export function getCompanySignature(options?: ExecuteQueryOptions): QueryPromise<GetCompanySignatureData, undefined>;
+export function getCompanySignature(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<GetCompanySignatureData, undefined>;
 
 interface CreateTicketRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -410,75 +618,51 @@ export const setDraftRequestedAtRef: SetDraftRequestedAtRef;
 export function setDraftRequestedAt(vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
 export function setDraftRequestedAt(dc: DataConnect, vars: SetDraftRequestedAtVariables): MutationPromise<SetDraftRequestedAtData, SetDraftRequestedAtVariables>;
 
-interface ListTicketsRef {
+interface InsertAgentSignatureRef {
   /* Allow users to create refs without passing in DataConnect */
-  (): QueryRef<ListTicketsData, undefined>;
+  (vars: InsertAgentSignatureVariables): MutationRef<InsertAgentSignatureData, InsertAgentSignatureVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect): QueryRef<ListTicketsData, undefined>;
+  (dc: DataConnect, vars: InsertAgentSignatureVariables): MutationRef<InsertAgentSignatureData, InsertAgentSignatureVariables>;
   operationName: string;
 }
-export const listTicketsRef: ListTicketsRef;
+export const insertAgentSignatureRef: InsertAgentSignatureRef;
 
-export function listTickets(options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
-export function listTickets(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<ListTicketsData, undefined>;
+export function insertAgentSignature(vars: InsertAgentSignatureVariables): MutationPromise<InsertAgentSignatureData, InsertAgentSignatureVariables>;
+export function insertAgentSignature(dc: DataConnect, vars: InsertAgentSignatureVariables): MutationPromise<InsertAgentSignatureData, InsertAgentSignatureVariables>;
 
-interface GetTicketRef {
+interface UpdateAgentSignatureRef {
   /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  (vars: UpdateAgentSignatureVariables): MutationRef<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketVariables): QueryRef<GetTicketData, GetTicketVariables>;
+  (dc: DataConnect, vars: UpdateAgentSignatureVariables): MutationRef<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
   operationName: string;
 }
-export const getTicketRef: GetTicketRef;
+export const updateAgentSignatureRef: UpdateAgentSignatureRef;
 
-export function getTicket(vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
-export function getTicket(dc: DataConnect, vars: GetTicketVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketData, GetTicketVariables>;
+export function updateAgentSignature(vars: UpdateAgentSignatureVariables): MutationPromise<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
+export function updateAgentSignature(dc: DataConnect, vars: UpdateAgentSignatureVariables): MutationPromise<UpdateAgentSignatureData, UpdateAgentSignatureVariables>;
 
-interface GetTicketByThreadIdRef {
+interface InsertCompanySignatureRef {
   /* Allow users to create refs without passing in DataConnect */
-  (vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  (vars?: InsertCompanySignatureVariables): MutationRef<InsertCompanySignatureData, InsertCompanySignatureVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetTicketByThreadIdVariables): QueryRef<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+  (dc: DataConnect, vars?: InsertCompanySignatureVariables): MutationRef<InsertCompanySignatureData, InsertCompanySignatureVariables>;
   operationName: string;
 }
-export const getTicketByThreadIdRef: GetTicketByThreadIdRef;
+export const insertCompanySignatureRef: InsertCompanySignatureRef;
 
-export function getTicketByThreadId(vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
-export function getTicketByThreadId(dc: DataConnect, vars: GetTicketByThreadIdVariables, options?: ExecuteQueryOptions): QueryPromise<GetTicketByThreadIdData, GetTicketByThreadIdVariables>;
+export function insertCompanySignature(vars?: InsertCompanySignatureVariables): MutationPromise<InsertCompanySignatureData, InsertCompanySignatureVariables>;
+export function insertCompanySignature(dc: DataConnect, vars?: InsertCompanySignatureVariables): MutationPromise<InsertCompanySignatureData, InsertCompanySignatureVariables>;
 
-interface SearchKbChunksRef {
+interface UpdateCompanySignatureRef {
   /* Allow users to create refs without passing in DataConnect */
-  (vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  (vars: UpdateCompanySignatureVariables): MutationRef<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
   /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: SearchKbChunksVariables): QueryRef<SearchKbChunksData, SearchKbChunksVariables>;
+  (dc: DataConnect, vars: UpdateCompanySignatureVariables): MutationRef<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
   operationName: string;
 }
-export const searchKbChunksRef: SearchKbChunksRef;
+export const updateCompanySignatureRef: UpdateCompanySignatureRef;
 
-export function searchKbChunks(vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
-export function searchKbChunks(dc: DataConnect, vars: SearchKbChunksVariables, options?: ExecuteQueryOptions): QueryPromise<SearchKbChunksData, SearchKbChunksVariables>;
-
-interface GetKbPagesByIdsRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: GetKbPagesByIdsVariables): QueryRef<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
-  operationName: string;
-}
-export const getKbPagesByIdsRef: GetKbPagesByIdsRef;
-
-export function getKbPagesByIds(vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
-export function getKbPagesByIds(dc: DataConnect, vars: GetKbPagesByIdsVariables, options?: ExecuteQueryOptions): QueryPromise<GetKbPagesByIdsData, GetKbPagesByIdsVariables>;
-
-interface ListKbPageIdsRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: ListKbPageIdsVariables): QueryRef<ListKbPageIdsData, ListKbPageIdsVariables>;
-  operationName: string;
-}
-export const listKbPageIdsRef: ListKbPageIdsRef;
-
-export function listKbPageIds(vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
-export function listKbPageIds(dc: DataConnect, vars: ListKbPageIdsVariables, options?: ExecuteQueryOptions): QueryPromise<ListKbPageIdsData, ListKbPageIdsVariables>;
+export function updateCompanySignature(vars: UpdateCompanySignatureVariables): MutationPromise<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
+export function updateCompanySignature(dc: DataConnect, vars: UpdateCompanySignatureVariables): MutationPromise<UpdateCompanySignatureData, UpdateCompanySignatureVariables>;
 

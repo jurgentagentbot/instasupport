@@ -11,6 +11,9 @@
     ]
   },
   "emulators": {
+    "ui": {
+      "port": 4500
+    },
     "dataconnect": {
       "dataDir": "dataconnect/.dataconnect/pgliteData"
     },
