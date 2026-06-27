@@ -114,6 +114,12 @@
 .mb-row__time { font: var(--fw-regular) 14px var(--font-sans); color: var(--neutral-150); white-space: nowrap; min-width: 64px; text-align: right; }
 .mb-prio { width: 6px; height: 6px; border-radius: 50%; background: var(--error); flex: none; align-self: center; }
 
+/* Tiny owner marker. The avatar inside is 22px; the wrapper keeps a fixed
+   footprint so assigned and unassigned rows line up. */
+.mb-owner { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.mb-owner--empty { border: 1.5px dashed var(--neutral-100); border-radius: 50%; }
+.mb-owner--me .av { box-shadow: 0 0 0 2px var(--primary-dark); }
+
 /* ===== Thread view (replaces the list in the center column) ===== */
 .mb-thread { display: flex; flex-direction: column; min-width: 0; height: 100%; }
 .mb-thread__top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px;
@@ -238,12 +244,14 @@
   border-radius: var(--radius-pill); background: var(--neutral-20); color: var(--neutral-400);
   font: var(--fw-semibold) 11px var(--font-sans); text-transform: uppercase; letter-spacing: 0.04em; }
 
-.mb-chip-group { display: inline-flex; align-items: center; }
-.mb-assignee { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 9px;
+.mb-chip-group { display: inline-flex; align-items: center; flex-basis: 100%; margin-top: 2px; }
+.mb-chip-group .mb-assignee { width: auto; height: auto; flex: none; display: inline-flex;
+  align-items: center; gap: 6px; padding: 3px 11px 3px 9px; max-width: 100%;
   border: 1px solid var(--neutral-30); border-radius: var(--radius-pill); color: var(--neutral-300); }
-.mb-assignee .mb-mi { font-size: 15px; }
+.mb-chip-group .mb-assignee .mb-mi { font-size: 15px; }
 .mb-assignee__select { -webkit-appearance: none; appearance: none; border: none; background: none;
-  cursor: pointer; outline: none; font: var(--fw-medium) 12.5px var(--font-sans); color: var(--fg-1); }
+  cursor: pointer; outline: none; font: var(--fw-medium) 12.5px var(--font-sans); color: var(--fg-1);
+  min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .mb-assignee__select:disabled { cursor: default; opacity: 0.6; }
 
 /* One muted line of extra contact details (company · role · location · phone). */
