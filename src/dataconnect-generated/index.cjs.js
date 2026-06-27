@@ -13,6 +13,126 @@ const dataConnectSettings = {
 };
 exports.dataConnectSettings = dataConnectSettings;
 
+const listTicketsRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'ListTickets');
+}
+listTicketsRef.operationName = 'ListTickets';
+exports.listTicketsRef = listTicketsRef;
+
+exports.listTickets = function listTickets(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(listTicketsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const getTicketRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'GetTicket', inputVars);
+}
+getTicketRef.operationName = 'GetTicket';
+exports.getTicketRef = getTicketRef;
+
+exports.getTicket = function getTicket(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(getTicketRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const getTicketByThreadIdRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'GetTicketByThreadId', inputVars);
+}
+getTicketByThreadIdRef.operationName = 'GetTicketByThreadId';
+exports.getTicketByThreadIdRef = getTicketByThreadIdRef;
+
+exports.getTicketByThreadId = function getTicketByThreadId(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(getTicketByThreadIdRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const searchKbChunksRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'SearchKbChunks', inputVars);
+}
+searchKbChunksRef.operationName = 'SearchKbChunks';
+exports.searchKbChunksRef = searchKbChunksRef;
+
+exports.searchKbChunks = function searchKbChunks(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(searchKbChunksRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const getKbPagesByIdsRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'GetKbPagesByIds', inputVars);
+}
+getKbPagesByIdsRef.operationName = 'GetKbPagesByIds';
+exports.getKbPagesByIdsRef = getKbPagesByIdsRef;
+
+exports.getKbPagesByIds = function getKbPagesByIds(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(getKbPagesByIdsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const listKbPageIdsRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'ListKbPageIds', inputVars);
+}
+listKbPageIdsRef.operationName = 'ListKbPageIds';
+exports.listKbPageIdsRef = listKbPageIdsRef;
+
+exports.listKbPageIds = function listKbPageIds(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(listKbPageIdsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const getAgentSignatureRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'GetAgentSignature', inputVars);
+}
+getAgentSignatureRef.operationName = 'GetAgentSignature';
+exports.getAgentSignatureRef = getAgentSignatureRef;
+
+exports.getAgentSignature = function getAgentSignature(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(getAgentSignatureRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const getCompanySignatureRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'GetCompanySignature');
+}
+getCompanySignatureRef.operationName = 'GetCompanySignature';
+exports.getCompanySignatureRef = getCompanySignatureRef;
+
+exports.getCompanySignature = function getCompanySignature(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(getCompanySignatureRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
 const createTicketRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
@@ -181,92 +301,58 @@ exports.setDraftRequestedAt = function setDraftRequestedAt(dcOrVars, vars) {
 }
 ;
 
-const listTicketsRef = (dc) => {
-  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+const insertAgentSignatureRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'ListTickets');
+  return mutationRef(dcInstance, 'InsertAgentSignature', inputVars);
 }
-listTicketsRef.operationName = 'ListTickets';
-exports.listTicketsRef = listTicketsRef;
+insertAgentSignatureRef.operationName = 'InsertAgentSignature';
+exports.insertAgentSignatureRef = insertAgentSignatureRef;
 
-exports.listTickets = function listTickets(dcOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
-  return executeQuery(listTicketsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+exports.insertAgentSignature = function insertAgentSignature(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(insertAgentSignatureRef(dcInstance, inputVars));
 }
 ;
 
-const getTicketRef = (dcOrVars, vars) => {
+const updateAgentSignatureRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'GetTicket', inputVars);
+  return mutationRef(dcInstance, 'UpdateAgentSignature', inputVars);
 }
-getTicketRef.operationName = 'GetTicket';
-exports.getTicketRef = getTicketRef;
+updateAgentSignatureRef.operationName = 'UpdateAgentSignature';
+exports.updateAgentSignatureRef = updateAgentSignatureRef;
 
-exports.getTicket = function getTicket(dcOrVars, varsOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(getTicketRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+exports.updateAgentSignature = function updateAgentSignature(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(updateAgentSignatureRef(dcInstance, inputVars));
 }
 ;
 
-const getTicketByThreadIdRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+const insertCompanySignatureRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'GetTicketByThreadId', inputVars);
+  return mutationRef(dcInstance, 'InsertCompanySignature', inputVars);
 }
-getTicketByThreadIdRef.operationName = 'GetTicketByThreadId';
-exports.getTicketByThreadIdRef = getTicketByThreadIdRef;
+insertCompanySignatureRef.operationName = 'InsertCompanySignature';
+exports.insertCompanySignatureRef = insertCompanySignatureRef;
 
-exports.getTicketByThreadId = function getTicketByThreadId(dcOrVars, varsOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(getTicketByThreadIdRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+exports.insertCompanySignature = function insertCompanySignature(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars);
+  return executeMutation(insertCompanySignatureRef(dcInstance, inputVars));
 }
 ;
 
-const searchKbChunksRef = (dcOrVars, vars) => {
+const updateCompanySignatureRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'SearchKbChunks', inputVars);
+  return mutationRef(dcInstance, 'UpdateCompanySignature', inputVars);
 }
-searchKbChunksRef.operationName = 'SearchKbChunks';
-exports.searchKbChunksRef = searchKbChunksRef;
+updateCompanySignatureRef.operationName = 'UpdateCompanySignature';
+exports.updateCompanySignatureRef = updateCompanySignatureRef;
 
-exports.searchKbChunks = function searchKbChunks(dcOrVars, varsOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(searchKbChunksRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
-}
-;
-
-const getKbPagesByIdsRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'GetKbPagesByIds', inputVars);
-}
-getKbPagesByIdsRef.operationName = 'GetKbPagesByIds';
-exports.getKbPagesByIdsRef = getKbPagesByIdsRef;
-
-exports.getKbPagesByIds = function getKbPagesByIds(dcOrVars, varsOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(getKbPagesByIdsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
-}
-;
-
-const listKbPageIdsRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return queryRef(dcInstance, 'ListKbPageIds', inputVars);
-}
-listKbPageIdsRef.operationName = 'ListKbPageIds';
-exports.listKbPageIdsRef = listKbPageIdsRef;
-
-exports.listKbPageIds = function listKbPageIds(dcOrVars, varsOrOptions, options) {
-  
-  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
-  return executeQuery(listKbPageIdsRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+exports.updateCompanySignature = function updateCompanySignature(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(updateCompanySignatureRef(dcInstance, inputVars));
 }
 ;

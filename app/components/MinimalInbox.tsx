@@ -12,14 +12,18 @@
 // rather than faked. Styles live in app/minimal-inbox.css (all `mb-` prefixed).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { AV, Conversation, Message } from '@/lib/mockData';
 import SecondaryButton from './SecondaryButton';
+import PipelineBoard, { ColumnKey } from './PipelineBoard';
 
 // Inline line-icons (ported subset of the prototype's set). Self-contained so
 // the minimal layout doesn't depend on the app's Material-style Icon component.
 const ICONS: Record<string, string> = {
   inbox:
     '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  board:
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7.5" y1="7" x2="7.5" y2="16"/><line x1="12" y1="7" x2="12" y2="12"/><line x1="16.5" y1="7" x2="16.5" y2="14"/>',
   schedule: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
   groups:
     '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -47,6 +51,8 @@ const ICONS: Record<string, string> = {
   sparkle:
     '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 14.5l.9 2.3 2.1.9-2.1.9-.9 2.4-.9-2.4-2.1-.9 2.1-.9z"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
 };
 
 function MIcon({ name, className }: { name: string; className?: string }) {
@@ -96,20 +102,42 @@ function isResolved(c: Conversation): boolean {
   return c.ticketStatus === 'resolved' || c.status === 'Resolved';
 }
 
+// A teammate who can be assigned a ticket (mirrors /api/users → lib/auth).
+interface DirectoryUser {
+  email: string;
+  name: string;
+}
+
+// The four pipeline statuses a ticket can be in, with their display labels and
+// the lozenge color used in the status dropdown. Mirrors the board's columns.
+type TicketStatus = 'open' | 'claimed' | 'blocked' | 'resolved';
+const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
+  { value: 'open', label: 'Open' },
+  { value: 'claimed', label: 'Ongoing' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'resolved', label: 'Resolved' },
+];
+
 export interface MinimalInboxProps {
   data: Conversation[];
   currentUser: { email: string; name: string };
   activeId: string | null;
   claiming: boolean;
   classifying: boolean;
+  notice: { text: string; id: number } | null;
   onSelect: (id: string) => void;
-  onBack: () => void;
   onClaim: (id: string) => void;
   onClassify: (id: string) => void;
+  onClassifyAll: () => void;
+  onReclassifyAll: () => void;
+  onAssign: (id: string, email: string) => Promise<void>;
   onResolve: (id: string) => void;
   onReopen: (id: string) => void;
+  onStatus: (id: string, status: TicketStatus) => void;
   onSend: (id: string, body: string) => Promise<void>;
   onDraft: (id: string) => Promise<void>;
+  onMove: (id: string, toColumn: ColumnKey) => void;
+  onSync: () => Promise<void> | void;
   onRefresh: () => Promise<void> | void;
   onSignOut: () => void;
 }
@@ -128,23 +156,57 @@ export default function MinimalInbox({
   activeId,
   claiming,
   classifying,
+  notice,
   onSelect,
-  onBack,
   onClaim,
   onClassify,
+  onClassifyAll,
+  onReclassifyAll,
+  onAssign,
   onResolve,
   onReopen,
+  onStatus,
   onSend,
   onDraft,
+  onMove,
+  onSync,
   onRefresh,
   onSignOut,
 }: MinimalInboxProps) {
   const [tab, setTab] = useState<Tab>('all');
   const [cursorId, setCursorId] = useState<string | null>(null);
   const [draftSeed, setDraftSeed] = useState<DraftSeed | null>(null);
+  const [query, setQuery] = useState('');
+
+  // The team list for the "assign to" dropdown — everyone with a login account.
+  // Fetched once; the list rarely changes within a session.
+  const [users, setUsers] = useState<DirectoryUser[]>([]);
+  useEffect(() => {
+    fetch('/api/users')
+      .then((r) => (r.ok ? r.json() : { users: [] }))
+      .then((d) => setUsers(d.users ?? []))
+      .catch(() => setUsers([]));
+  }, []);
+
+  // The board lives at "/" and the inbox list at "/inbox", so the two views are
+  // separate, bookmarkable URLs. The mode follows the address bar; on a ticket
+  // URL ("/tickets/[id]") it stays put, so closing the ticket returns you to the
+  // view you opened it from. Switching views just navigates to the other URL.
+  const router = useRouter();
+  const pathname = usePathname();
+  const [mode, setMode] = useState<'inbox' | 'board'>(pathname === '/inbox' ? 'inbox' : 'board');
+  useEffect(() => {
+    if (pathname === '/inbox') setMode('inbox');
+    else if (pathname === '/') setMode('board');
+  }, [pathname]);
+  const goBack = useCallback(
+    () => router.push(mode === 'inbox' ? '/inbox' : '/'),
+    [router, mode],
+  );
 
   // The conversations visible under the current tab, newest first. Resolved
-  // tickets live only under the Resolved tab; the others show open work.
+  // tickets live only under the Resolved tab; the others show open work. The
+  // search box then narrows that list by sender name, email, or preview text.
   const items = useMemo(() => {
     const inTab = (c: Conversation) => {
       if (tab === 'resolved') return isResolved(c);
@@ -153,8 +215,16 @@ export default function MinimalInbox({
       if (tab === 'unassigned') return !c.assigned;
       return true; // all
     };
-    return data.filter(inTab).sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0));
-  }, [data, tab]);
+    const q = query.trim().toLowerCase();
+    const matches = (c: Conversation) =>
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      (c.preview ?? '').toLowerCase().includes(q) ||
+      (c.contact.email ?? '').toLowerCase().includes(q);
+    return data
+      .filter((c) => inTab(c) && matches(c))
+      .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0));
+  }, [data, tab, query]);
 
   const counts = useMemo(() => {
     const open = data.filter((c) => !isResolved(c));
@@ -167,8 +237,12 @@ export default function MinimalInbox({
   }, [data]);
 
   const active = activeId ? data.find((c) => c.id === activeId) ?? null : null;
-  const view: 'list' | 'thread' = active ? 'thread' : 'list';
+  const view: 'list' | 'board' | 'thread' = active ? 'thread' : mode === 'board' ? 'board' : 'list';
   const panelConv = active ?? (cursorId ? data.find((c) => c.id === cursorId) : null) ?? items[0] ?? null;
+
+  // The board shows everything (all four columns, including Done), so it gets
+  // the full queue rather than the tab-filtered list.
+  const boardItems = useMemo(() => [...data].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)), [data]);
 
   // Keep the keyboard cursor on a valid row as the tab/list changes.
   useEffect(() => {
@@ -209,7 +283,7 @@ export default function MinimalInbox({
       // thread view
       if (!active) return;
       if (e.key === 'Escape') {
-        onBack();
+        goBack();
       } else if (e.key === 'j' || e.key === 'ArrowDown' || e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault();
         const idx = items.findIndex((c) => c.id === active.id);
@@ -224,17 +298,29 @@ export default function MinimalInbox({
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [view, items, cursorId, active, onSelect, onBack, onClaim, onResolve, onReopen]);
+  }, [view, items, cursorId, active, onSelect, goBack, onClaim, onResolve, onReopen]);
 
   return (
     <div className="minb">
+      <Toast notice={notice} />
       {/* icon rail */}
       <aside className="minb-pane mb-rail">
         <div className="mb-rail__mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/assets/logo-full.png" alt="Instaclause" />
         </div>
-        <button className="mb-railbtn is-active" title="Inbox">
+        <button
+          className={`mb-railbtn ${mode === 'board' ? 'is-active' : ''}`}
+          title="Board"
+          onClick={() => router.push('/')}
+        >
+          <MIcon name="board" />
+        </button>
+        <button
+          className={`mb-railbtn ${mode === 'inbox' ? 'is-active' : ''}`}
+          title="Inbox"
+          onClick={() => router.push('/inbox')}
+        >
           <MIcon name="inbox" />
         </button>
         <span className="mb-railbtn is-soon" title="Snoozed (coming soon)">
@@ -252,7 +338,7 @@ export default function MinimalInbox({
         </button>
       </aside>
 
-      {/* center: list ↔ thread */}
+      {/* center: list / board ↔ thread */}
       <section className="minb-pane mb-center">
         {view === 'list' ? (
           <ListView
@@ -260,16 +346,23 @@ export default function MinimalInbox({
             tab={tab}
             counts={counts}
             cursorId={cursorId}
+            query={query}
             onTab={setTab}
+            onQuery={setQuery}
             onSelect={onSelect}
             onResolve={onResolve}
+            onClassifyAll={onClassifyAll}
+            onReclassifyAll={onReclassifyAll}
+            onSync={onSync}
           />
+        ) : view === 'board' ? (
+          <PipelineBoard items={boardItems} activeId={activeId} onSelect={onSelect} onMove={onMove} onClassifyAll={onClassifyAll} onReclassifyAll={onReclassifyAll} onSync={onSync} />
         ) : (
           <ThreadView
             conv={active!}
             currentUser={currentUser}
             seed={draftSeed}
-            onBack={onBack}
+            onBack={goBack}
             onResolve={onResolve}
             onReopen={onReopen}
             onSend={onSend}
@@ -282,11 +375,12 @@ export default function MinimalInbox({
         <ContactPanel
           conv={panelConv}
           currentUser={currentUser}
-          claiming={claiming}
+          users={users}
           classifying={classifying}
           composerOpen={view === 'thread'}
-          onClaim={onClaim}
           onClassify={onClassify}
+          onStatus={onStatus}
+          onAssign={onAssign}
           onDraft={onDraft}
           onRefresh={onRefresh}
           onUseDraft={(ticketId, text) => setDraftSeed({ ticketId, text, nonce: Date.now() })}
@@ -304,23 +398,85 @@ export default function MinimalInbox({
   );
 }
 
+/* ===================== Toast ===================== */
+// A small confirmation message that slides in (bottom-right), then auto-dismisses
+// a few seconds later. Driven by the `notice` prop from Inbox — each new notice
+// has a fresh `id`, which restarts the timer even if the text repeats.
+function Toast({ notice }: { notice: { text: string; id: number } | null }) {
+  const [shown, setShown] = useState<{ text: string; id: number } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    setShown(notice);
+    const t = setTimeout(() => setShown(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  if (!shown) return null;
+  return (
+    <div className="mb-toast" role="status" aria-live="polite">
+      {shown.text}
+    </div>
+  );
+}
+
+/* ===================== Overflow menu ===================== */
+function OverflowMenu({ items }: { items: { label: string; onClick: () => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  return (
+    <div className="mb-overflow" ref={ref}>
+      <button className="mb-overflow__btn" title="More options" onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      {open && (
+        <div className="mb-overflow__menu">
+          {items.map((item) => (
+            <button key={item.label} onClick={() => { item.onClick(); setOpen(false); }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ===================== List ===================== */
 function ListView({
   items,
   tab,
   counts,
   cursorId,
+  query,
   onTab,
+  onQuery,
   onSelect,
   onResolve,
+  onClassifyAll,
+  onReclassifyAll,
+  onSync,
 }: {
   items: Conversation[];
   tab: Tab;
   counts: Record<Tab, number>;
   cursorId: string | null;
+  query: string;
   onTab: (t: Tab) => void;
+  onQuery: (q: string) => void;
   onSelect: (id: string) => void;
   onResolve: (id: string) => void;
+  onClassifyAll: () => void;
+  onReclassifyAll: () => void;
+  onSync: () => Promise<void> | void;
 }) {
   // Group rows under day separators, preserving the newest-first order.
   const groups: { label: string; rows: Conversation[] }[] = [];
@@ -347,9 +503,32 @@ function ListView({
           </button>
         ))}
       </div>
+      <div className="mb-search-row">
+        <div className="mb-search">
+          <MIcon name="search" />
+          <input
+            type="text"
+            placeholder="Search by sender, email, or message…"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" className="mb-search__clear" title="Clear" onClick={() => onQuery('')}>
+              <MIcon name="close" />
+            </button>
+          )}
+        </div>
+        <OverflowMenu items={[
+          { label: 'Sync inbox', onClick: onSync },
+          { label: 'Classify all unclassified', onClick: onClassifyAll },
+          { label: 'Re-classify all tickets', onClick: onReclassifyAll },
+        ]} />
+      </div>
       <div className="mb-listscroll">
         {!items.length ? (
-          <div className="mb-empty">There are no conversations to display.</div>
+          <div className="mb-empty">
+            {query ? `No conversations match “${query}”.` : 'There are no conversations to display.'}
+          </div>
         ) : (
           groups.map((g, gi) => (
             <div key={gi}>
@@ -576,155 +755,140 @@ function MessageCard({
 function ContactPanel({
   conv,
   currentUser,
-  claiming,
+  users,
   classifying,
   composerOpen,
-  onClaim,
   onClassify,
+  onStatus,
+  onAssign,
   onDraft,
   onRefresh,
   onUseDraft,
 }: {
   conv: Conversation | null;
   currentUser: { email: string; name: string };
-  claiming: boolean;
+  users: DirectoryUser[];
   classifying: boolean;
   composerOpen: boolean;
-  onClaim: (id: string) => void;
   onClassify: (id: string) => void;
+  onStatus: (id: string, status: TicketStatus) => void;
+  onAssign: (id: string, email: string) => Promise<void>;
   onDraft: (id: string) => Promise<void>;
   onRefresh: () => Promise<void> | void;
   onUseDraft: (ticketId: string, text: string) => void;
 }) {
-  const [panelTab, setPanelTab] = useState<'contact' | 'copilot'>('contact');
+  const [assigning, setAssigning] = useState(false);
   if (!conv) return <div className="mb-contact__scroll" />;
   const idx = Math.max(0, conv.name.charCodeAt(0)) % AV.length;
   const a = AV[idx];
-  const resolved = isResolved(conv);
-  const assignee = conv.assignedToMe ? currentUser.name : conv.assigned ? 'Claimed' : 'Unassigned';
+  // The ticket's current pipeline status drives the status dropdown. DB tickets
+  // carry one of the four statuses; older mock rows only know resolved-or-not.
+  const ticketStatus: TicketStatus =
+    (STATUS_OPTIONS.some((s) => s.value === conv.ticketStatus)
+      ? (conv.ticketStatus as TicketStatus)
+      : isResolved(conv) ? 'resolved' : 'open');
   const tag = conv.tags[0];
 
-  const tabs = (
-    <div className="mb-ptabs">
-      <button
-        className={`mb-ptab ${panelTab === 'contact' ? 'is-active' : ''}`}
-        onClick={() => setPanelTab('contact')}
-      >
-        Contact
-      </button>
-      <button
-        className={`mb-ptab ${panelTab === 'copilot' ? 'is-active' : ''}`}
-        onClick={() => setPanelTab('copilot')}
-      >
-        <MIcon name="sparkle" /> Copilot
-      </button>
-    </div>
-  );
-
-  if (panelTab === 'copilot') {
-    return (
-      <div className="mb-contact__scroll">
-        {tabs}
-        <CopilotTab
-          conv={conv}
-          composerOpen={composerOpen}
-          onDraft={onDraft}
-          onRefresh={onRefresh}
-          onUseDraft={onUseDraft}
-        />
-      </div>
-    );
+  async function handleAssign(email: string) {
+    if (!email || assigning || !conv || email === conv.claimedBy) return;
+    setAssigning(true);
+    try {
+      await onAssign(conv.id, email);
+    } finally {
+      setAssigning(false);
+    }
   }
+
+  const secondary = [conv.contact.company, conv.contact.role, conv.contact.location, conv.contact.phone].filter(Boolean);
+
+  // Options for the "assign to" picker. If the current assignee isn't a known
+  // login user (e.g. a seeded test email), surface it anyway so the dropdown
+  // still shows who the ticket belongs to.
+  const assignOptions = conv.assigned && conv.claimedBy && !users.some((u) => u.email === conv.claimedBy)
+    ? [{ email: conv.claimedBy, name: conv.claimedBy }, ...users]
+    : users;
 
   return (
     <div className="mb-contact__scroll">
-      {tabs}
-      <div className="mb-contact__name">{conv.name}</div>
-      <div className="mb-contact__email">
+      {/* compact identity header — avatar + name + email on one line */}
+      <div className="mb-chead">
         <span className="mb-av" style={{ background: a.bg, color: a.fg }}>
           {initials(conv.name)}
         </span>
-        <span>{conv.contact.email}</span>
+        <div className="mb-chead__id">
+          <div className="mb-chead__name">{conv.name}</div>
+          <div className="mb-chead__email">{conv.contact.email}</div>
+        </div>
+        {tag && (
+          <span className="mb-chead__more">
+            <OverflowMenu
+              items={[
+                { label: classifying ? 'Re-classifying…' : 'Re-classify', onClick: () => onClassify(conv.id) },
+              ]}
+            />
+          </span>
+        )}
       </div>
 
-      <div className="mb-cmeta">
-        <div className="mb-cmeta__row">
-          <span className="k">
-            <MIcon name="person" /> Assignee
-          </span>
-          {conv.assigned && !conv.assignedToMe ? (
-            <span className="v">{assignee}</span>
-          ) : conv.assignedToMe ? (
-            <span className="v">{currentUser.name}</span>
-          ) : (
-            <SecondaryButton disabled={claiming} onClick={() => onClaim(conv.id)}>
-              {claiming ? 'Assigning…' : 'Assign to me'}
-            </SecondaryButton>
-          )}
-        </div>
-        <div className="mb-cmeta__row">
-          <span className="k">
-            <MIcon name="status" /> Status
-          </span>
-          <span className={`mb-loz ${resolved ? 'mb-loz--resolved' : 'mb-loz--open'}`}>
-            {resolved ? 'Resolved' : 'Open'}
-          </span>
-        </div>
-        <div className="mb-cmeta__row">
-          <span className="k">
-            <MIcon name="flag" /> Priority
-          </span>
-          {conv.priority === 'High' ? (
-            <span className="mb-loz mb-loz--high">High</span>
-          ) : (
-            <span className="v">Normal</span>
-          )}
-        </div>
-        <div className="mb-cmeta__row">
-          <span className="k">
-            <MIcon name="tag" /> Classification
-          </span>
-          {tag ? (
-            <span className="mb-loz mb-loz--tag">{tag.t}</span>
-          ) : (
-            <SecondaryButton disabled={classifying} onClick={() => onClassify(conv.id)}>
-              {classifying ? 'Classifying…' : 'Classify'}
-            </SecondaryButton>
-          )}
-        </div>
-        {conv.contact.role && (
-          <div className="mb-cmeta__row">
-            <span className="k">
-              <MIcon name="business" /> Role
-            </span>
-            <span className="v">{conv.contact.role}</span>
-          </div>
+      {/* status · priority · classification · assignee — wrapping chips */}
+      <div className="mb-chips">
+        <select
+          className={`mb-loz mb-status mb-status--${ticketStatus}`}
+          value={ticketStatus}
+          onChange={(e) => onStatus(conv.id, e.target.value as TicketStatus)}
+        >
+          {STATUS_OPTIONS.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
+        {conv.priority === 'High' ? (
+          <span className="mb-loz mb-loz--high">High</span>
+        ) : (
+          <span className="mb-chip-muted">Normal</span>
         )}
-        {conv.contact.company && (
-          <div className="mb-cmeta__row">
-            <span className="k">
-              <MIcon name="business" /> Company
-            </span>
-            <span className="v">{conv.contact.company}</span>
-          </div>
+        {tag ? (
+          <span className="mb-loz mb-loz--tag">{tag.t}</span>
+        ) : (
+          <SecondaryButton disabled={classifying} onClick={() => onClassify(conv.id)}>
+            {classifying ? 'Classifying…' : 'Classify'}
+          </SecondaryButton>
         )}
-        {conv.contact.location && (
-          <div className="mb-cmeta__row">
-            <span className="k">
-              <MIcon name="place" /> Location
-            </span>
-            <span className="v">{conv.contact.location}</span>
-          </div>
-        )}
-        {conv.contact.phone && (
-          <div className="mb-cmeta__row">
-            <span className="k">
-              <MIcon name="phone" /> Phone
-            </span>
-            <span className="v">{conv.contact.phone}</span>
-          </div>
-        )}
+        <span className="mb-chip-group">
+          <span className="mb-assignee">
+            <MIcon name="person" />
+            <select
+              className="mb-assignee__select"
+              value={conv.assigned ? conv.claimedBy ?? '' : ''}
+              disabled={assigning}
+              onChange={(e) => handleAssign(e.target.value)}
+            >
+              {!conv.assigned && <option value="">Assign to…</option>}
+              {assignOptions.map((u) => (
+                <option key={u.email} value={u.email}>
+                  {u.email === currentUser.email ? `${u.name} (you)` : u.name}
+                </option>
+              ))}
+            </select>
+          </span>
+        </span>
       </div>
+
+      {/* secondary contact details — one muted line */}
+      {secondary.length > 0 && (
+        <div className="mb-csecondary">{secondary.join(' · ')}</div>
+      )}
+
+      {/* Copilot — always visible below the contact summary */}
+      <div className="mb-copilot-head">
+        <MIcon name="sparkle" /> Copilot
+      </div>
+      <CopilotTab
+        conv={conv}
+        composerOpen={composerOpen}
+        onDraft={onDraft}
+        onRefresh={onRefresh}
+        onUseDraft={onUseDraft}
+      />
     </div>
   );
 }

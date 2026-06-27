@@ -6,6 +6,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { getTicketById, addReply } from '@/lib/tickets';
 import { sendReplyInThread } from '@/lib/gmail';
+import {
+  getSignature,
+  getCompanySignature,
+  renderSignature,
+  plainToHtml,
+  type RenderedSignature,
+} from '@/lib/signature';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,10 +35,34 @@ export async function POST(req: NextRequest) {
     const ticket = await getTicketById(body.ticketId);
     if (!ticket) return NextResponse.json({ error: 'ticket not found' }, { status: 404 });
 
+    // Append the agent's signature (if they've set one up) at send time, so it's
+    // never forgotten and it covers AI-drafted replies too. The customer always
+    // sees the same shared mailbox, so the signature is how they tell who replied.
+    // The signature is an enhancement — if the lookup ever fails, we still send
+    // the reply (just without a signature) rather than blocking it.
+    let rendered: RenderedSignature | null = null;
+    try {
+      const [personal, company] = await Promise.all([
+        getSignature(user.email),
+        getCompanySignature(),
+      ]);
+      rendered = personal ? renderSignature(personal, company, { mode: 'cid' }) : null;
+    } catch (sigErr) {
+      console.error('[api/reply] signature lookup failed, sending without it:', sigErr);
+    }
+    const message = rendered
+      ? {
+          text: `${body.body}\n\n${rendered.text}`,
+          html: `${plainToHtml(body.body)}${rendered.html}`,
+          inlineImages: rendered.inlineImages,
+        }
+      : { text: body.body };
+
     // Send into the original thread, then record what we sent (attributed to the
-    // signed-in agent). If the Gmail send fails (e.g. the send scope hasn't been
-    // granted yet), nothing is recorded and the error surfaces to the UI.
-    const gmailMessageId = await sendReplyInThread(ticket.gmailThreadId, body.body);
+    // signed-in agent). We record the agent's TYPED text (not the signature) so
+    // the in-app thread stays clean. If the Gmail send fails (e.g. the send scope
+    // hasn't been granted yet), nothing is recorded and the error surfaces to the UI.
+    const gmailMessageId = await sendReplyInThread(ticket.gmailThreadId, message);
     await addReply(body.ticketId, body.body, user.email, gmailMessageId);
     return NextResponse.json({ ok: true, gmailMessageId });
   } catch (err) {

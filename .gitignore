@@ -42,3 +42,6 @@ dataconnect-debug.log
 
 # gstack
 .gstack/
+
+# Claude Code local worktrees + caches — tooling artifacts, never commit
+.claude/worktrees/

@@ -90,6 +90,14 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   const [claiming, setClaiming] = useState(false);
   const [classifying, setClassifying] = useState(false);
 
+  // A brief confirmation message ("toast") for background actions like Sync and
+  // Classify-all, so a click gives visible feedback. The `id` lets the same
+  // message show again (and restarts the auto-dismiss timer in the UI).
+  const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
+  function notify(text: string) {
+    setNotice({ text, id: Date.now() });
+  }
+
   // Which way the queue is shown: the classic scrolling list, or the Pipeline
   // board (a read-only kanban overview). Lives in component state (per session).
   const [viewMode, setViewMode] = useState<'list' | 'board'>('list');
@@ -165,9 +173,19 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
   // Pull the connected inbox into tickets (temporary stand-in for n8n ingestion).
   async function handleSync() {
     setSyncing(true);
+    notify('Syncing inbox…');
     try {
-      await fetch('/api/tickets/sync', { method: 'POST' });
+      const res = await fetch('/api/tickets/sync', { method: 'POST' });
+      const json = await res.json().catch(() => null);
       await loadTickets();
+      const created: number | undefined = json?.created;
+      if (typeof created === 'number') {
+        notify(created > 0 ? `Synced — ${created} new ticket${created === 1 ? '' : 's'}` : 'Synced — no new email');
+      } else {
+        notify('Inbox synced');
+      }
+    } catch {
+      notify('Sync failed — please try again');
     } finally {
       setSyncing(false);
     }
@@ -210,6 +228,61 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     } finally {
       setClassifying(false);
     }
+  }
+
+  // Hand several tickets to the classifier at once. There's no bulk endpoint, so
+  // we reuse the single-ticket /api/tickets/classify call for each one in parallel
+  // and refresh once at the end. "Classify all unclassified" only sends tickets
+  // that have no label yet (no tags); "Re-classify all" sends every ticket.
+  async function classifyMany(ticketIds: string[]) {
+    if (ticketIds.length === 0) return;
+    setClassifying(true);
+    try {
+      await Promise.allSettled(
+        ticketIds.map((id) =>
+          fetch('/api/tickets/classify', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ ticketId: id }),
+          })
+        )
+      );
+      // n8n posts the labels back asynchronously, so refresh after a short beat;
+      // any that are still in flight land on a later auto-refresh.
+      setTimeout(loadTickets, 2000);
+    } finally {
+      setClassifying(false);
+    }
+  }
+
+  function handleClassifyAll() {
+    const ids = data.filter((d) => d.ticketStatus && d.tags.length === 0).map((d) => d.id);
+    if (ids.length === 0) {
+      notify('Nothing to classify — all tickets already labeled');
+      return;
+    }
+    notify(`Sent ${ids.length} ticket${ids.length === 1 ? '' : 's'} to the classifier…`);
+    classifyMany(ids);
+  }
+
+  function handleReclassifyAll() {
+    const ids = data.filter((d) => d.ticketStatus).map((d) => d.id);
+    if (ids.length === 0) {
+      notify('No tickets to re-classify');
+      return;
+    }
+    notify(`Re-classifying all ${ids.length} ticket${ids.length === 1 ? '' : 's'}…`);
+    classifyMany(ids);
+  }
+
+  // Assign a ticket to a teammate by email, then refresh from the DB.
+  async function handleAssign(ticketId: string, email: string) {
+    await fetch('/api/tickets/assign', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ticketId, assignTo: email }),
+    });
+    await loadTickets();
   }
 
   // Ask the n8n draft-writer for an AI reply draft (the Copilot tab's button).
@@ -451,14 +524,20 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         activeId={activeId}
         claiming={claiming}
         classifying={classifying}
+        notice={notice}
         onSelect={handleSelect}
-        onBack={() => router.push('/')}
         onClaim={handleClaim}
         onClassify={handleClassify}
+        onClassifyAll={handleClassifyAll}
+        onReclassifyAll={handleReclassifyAll}
+        onAssign={handleAssign}
         onResolve={(id) => handleStatusChange(id, 'resolved')}
         onReopen={(id) => handleStatusChange(id, 'open')}
+        onStatus={(id, status) => handleStatusChange(id, status)}
         onSend={handleSend}
         onDraft={handleDraft}
+        onMove={handleMove}
+        onSync={handleSync}
         onRefresh={loadTickets}
         onSignOut={handleSignOut}
       />
@@ -559,6 +638,9 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
             activeId={activeId}
             onSelect={handleSelect}
             onMove={handleMove}
+            onClassifyAll={handleClassifyAll}
+            onReclassifyAll={handleReclassifyAll}
+            onSync={handleSync}
           />
           {drawerOpen && (
             <div className="drawer-backdrop" onClick={closeDrawer}>

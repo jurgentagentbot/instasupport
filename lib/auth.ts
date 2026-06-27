@@ -79,6 +79,23 @@ export async function mintSessionCookie(idToken: string): Promise<string> {
 export const sessionCookieName = SESSION_COOKIE;
 export const sessionMaxAgeSeconds = Math.floor(SESSION_MAX_AGE_MS / 1000);
 
+export interface DirectoryUser {
+  email: string;
+  name: string;
+}
+
+// Everyone who has a login account, for the "assign to" picker. Firebase Auth is
+// the source of truth: a user appears here once they've signed in at least once.
+// Restricted to the allowed domain, sorted by name. Works against the local Auth
+// emulator and real Firebase Auth alike.
+export async function listDirectoryUsers(): Promise<DirectoryUser[]> {
+  const { users } = await adminAuth().listUsers(1000);
+  return users
+    .filter((u) => emailAllowed(u.email))
+    .map((u) => ({ email: u.email!, name: u.displayName || u.email!.split('@')[0] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 // Who is the caller? Reads + verifies the session cookie. Returns null if there
 // is no valid session, or the email is no longer allowed (defence in depth).
 export async function getSessionUser(): Promise<SessionUser | null> {

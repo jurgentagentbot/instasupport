@@ -62,3 +62,45 @@ type Draft @table {
   citationsJson: String!
   createdAt: Timestamp! @default(expr: "request.time")
 }
+
+# 5. Per-agent email signature — the PERSONAL half. One row per agent, keyed on
+# their login email. Appended server-side to every reply that agent sends (all
+# replies leave the shared mailbox, so this is how the customer knows who answered).
+# The shared company/legal/branding half lives in CompanySignature below; the two
+# are combined at send time — see lib/signature-render.ts and lib/gmail.ts.
+type AgentSignature @table {
+  id: UUID! @default(expr: "uuidV4()")
+  agentEmail: String! @unique   # = getSessionUser().email; the owner of this signature
+  displayName: String!          # "Jurgen Suls"
+  title: String                 # "Customer Success"
+  phone: String
+  contactEmail: String          # email shown in the signature (may differ from login)
+  bookMeetingUrl: String        # personal calendar link ("Book a meeting | Boek een afspraak")
+  updatedAt: Timestamp! @default(expr: "request.time")
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# 6. Company-wide signature/branding — the SHARED half. A single row (keyed on a
+# constant "default") holding everything identical across the team: greeting,
+# logo + banner (stored inline as base64, sized via a preset), company name +
+# website, legal name, the legal/ID detail rows (Adres, KBO, RPR, Bank — stored as
+# JSON [{label,value}]), tagline, and the legal disclaimer.
+type CompanySignature @table {
+  id: UUID! @default(expr: "uuidV4()")
+  key: String! @unique @default(value: "default")  # always read/write the "default" row
+  greeting: String              # "Met vriendelijke groeten | Best regards"
+  logoBase64: String
+  logoMimeType: String
+  logoWidth: Int                # rendered logo width in px (default ~50)
+  bannerBase64: String
+  bannerMimeType: String
+  bannerSize: String            # "small" | "medium" | "full"
+  companyName: String           # shown beside the logo ("Instaclause")
+  website: String               # "www.instaclause.com"
+  legalName: String             # "Legal Software Services BV"
+  detailsJson: String           # JSON [{label,value}] — Adres, KBO, RPR, Bank…
+  tagline: String               # "Instaclause - Legal made easy. ..."
+  disclaimer: String            # the small-print legal notice
+  updatedAt: Timestamp! @default(expr: "request.time")
+  createdAt: Timestamp! @default(expr: "request.time")
+}

@@ -1,5 +1,23 @@
 extend type Mutation {
   """
+  ✨ Insert a single `AgentSignature` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  agentSignature_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: AgentSignature_Data!
+  ): AgentSignature_KeyOutput! @fdc_generated(from: "AgentSignature", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `CompanySignature` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  companySignature_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: CompanySignature_Data!
+  ): CompanySignature_KeyOutput! @fdc_generated(from: "CompanySignature", purpose: INSERT_SINGLE)
+  """
   ✨ Insert a single `Draft` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
   """
   draft_insert(
@@ -35,6 +53,24 @@ extend type Mutation {
     """
     data: TicketReply_Data!
   ): TicketReply_KeyOutput! @fdc_generated(from: "TicketReply", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert `AgentSignature` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  agentSignature_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [AgentSignature_Data!]!
+  ): [AgentSignature_KeyOutput!]! @fdc_generated(from: "AgentSignature", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `CompanySignature` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  companySignature_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [CompanySignature_Data!]!
+  ): [CompanySignature_KeyOutput!]! @fdc_generated(from: "CompanySignature", purpose: INSERT_MULTIPLE)
   """
   ✨ Insert `Draft` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
   """
@@ -72,6 +108,24 @@ extend type Mutation {
     data: [TicketReply_Data!]!
   ): [TicketReply_KeyOutput!]! @fdc_generated(from: "TicketReply", purpose: INSERT_MULTIPLE)
   """
+  ✨ Insert or update a single `AgentSignature` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `AgentSignature`.
+  """
+  agentSignature_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: AgentSignature_Data!
+  ): AgentSignature_KeyOutput! @fdc_generated(from: "AgentSignature", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `CompanySignature` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `CompanySignature`.
+  """
+  companySignature_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: CompanySignature_Data!
+  ): CompanySignature_KeyOutput! @fdc_generated(from: "CompanySignature", purpose: UPSERT_SINGLE)
+  """
   ✨ Insert or update a single `Draft` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Draft`.
   """
   draft_upsert(
@@ -108,6 +162,24 @@ extend type Mutation {
     data: TicketReply_Data!
   ): TicketReply_KeyOutput! @fdc_generated(from: "TicketReply", purpose: UPSERT_SINGLE)
   """
+  ✨ Insert or update `AgentSignature` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `AgentSignature`.
+  """
+  agentSignature_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [AgentSignature_Data!]!
+  ): [AgentSignature_KeyOutput!]! @fdc_generated(from: "AgentSignature", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `CompanySignature` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `CompanySignature`.
+  """
+  companySignature_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [CompanySignature_Data!]!
+  ): [CompanySignature_KeyOutput!]! @fdc_generated(from: "CompanySignature", purpose: UPSERT_MULTIPLE)
+  """
   ✨ Insert or update `Draft` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Draft`.
   """
   draft_upsertMany(
@@ -143,6 +215,54 @@ extend type Mutation {
     """
     data: [TicketReply_Data!]!
   ): [TicketReply_KeyOutput!]! @fdc_generated(from: "TicketReply", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Update a single `AgentSignature` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `AgentSignature` or `null` if not found.
+  """
+  agentSignature_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: AgentSignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: AgentSignature_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: AgentSignature_Data!
+  ): AgentSignature_KeyOutput @fdc_generated(from: "AgentSignature", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `CompanySignature` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `CompanySignature` or `null` if not found.
+  """
+  companySignature_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: CompanySignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: CompanySignature_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: CompanySignature_Data!
+  ): CompanySignature_KeyOutput @fdc_generated(from: "CompanySignature", purpose: UPDATE_SINGLE)
   """
   ✨ Update a single `Draft` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `Draft` or `null` if not found.
   """
@@ -240,6 +360,44 @@ extend type Mutation {
     data: TicketReply_Data!
   ): TicketReply_KeyOutput @fdc_generated(from: "TicketReply", purpose: UPDATE_SINGLE)
   """
+  ✨ Update `AgentSignature` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  agentSignature_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: AgentSignature_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: AgentSignature_Data!
+  ): Int! @fdc_generated(from: "AgentSignature", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `CompanySignature` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  companySignature_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: CompanySignature_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: CompanySignature_Data!
+  ): Int! @fdc_generated(from: "CompanySignature", purpose: UPDATE_MULTIPLE)
+  """
   ✨ Update `Draft` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
   """
   draft_updateMany(
@@ -316,6 +474,44 @@ extend type Mutation {
     data: TicketReply_Data!
   ): Int! @fdc_generated(from: "TicketReply", purpose: UPDATE_MULTIPLE)
   """
+  ✨ Delete a single `AgentSignature` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  agentSignature_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: AgentSignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: AgentSignature_FirstRow
+  ): AgentSignature_KeyOutput @fdc_generated(from: "AgentSignature", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `CompanySignature` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  companySignature_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: CompanySignature_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: CompanySignature_FirstRow
+  ): CompanySignature_KeyOutput @fdc_generated(from: "CompanySignature", purpose: DELETE_SINGLE)
+  """
   ✨ Delete a single `Draft` based on `id`, `key` or `first` and return its key (or `null` if not found).
   """
   draft_delete(
@@ -391,6 +587,34 @@ extend type Mutation {
     """
     first: TicketReply_FirstRow
   ): TicketReply_KeyOutput @fdc_generated(from: "TicketReply", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete `AgentSignature` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  agentSignature_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: AgentSignature_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "AgentSignature", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `CompanySignature` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  companySignature_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: CompanySignature_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "CompanySignature", purpose: DELETE_MULTIPLE)
   """
   ✨ Delete `Draft` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
   """
