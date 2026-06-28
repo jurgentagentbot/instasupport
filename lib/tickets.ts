@@ -33,6 +33,12 @@ export interface TicketRow {
   classificationConfidence: number | null;
   claimedBy: string | null;
   draftRequestedAt: string | null;
+  // Bug → Linear (see PRDs/BUG_TO_LINEAR.md). All nullable — only bugs set them.
+  linearRequestedAt: string | null;
+  linearIssueId: string | null;
+  linearIssueKey: string | null;
+  linearIssueUrl: string | null;
+  linearDoneAt: string | null;
   drafts: DraftRow[]; // newest-first, limited to 1 — "the draft"
 }
 
@@ -57,6 +63,7 @@ const LIST_TICKETS = `
       id gmailThreadId gmailMessageId senderEmail senderName subject bodyText bodyHtml
       receivedAt status isRead classification classificationConfidence claimedBy
       draftRequestedAt
+      linearRequestedAt linearIssueId linearIssueKey linearIssueUrl linearDoneAt
       drafts: drafts_on_ticket(orderBy: [{ createdAt: DESC }], limit: 1) {
         id body model citationsJson createdAt
       }
@@ -161,6 +168,47 @@ const ADD_REPLY = `
       draftUsed: false
       draftEdited: false
     })
+  }`;
+
+// ── Bug → Linear (see PRDs/BUG_TO_LINEAR.md) ─────────────────────────────────
+
+// Fields the bug hand-off needs, plus linearIssueId for the double-create guard.
+const GET_TICKET_FOR_BUG = `
+  query GetTicketForBug($id: UUID!) {
+    ticket(id: $id) { id subject bodyText senderName linearIssueId }
+  }`;
+
+// Mark a ticket "blocked on dev" and stamp the hand-off time (drives "Filing bug…").
+const SET_BUG_REQUESTED = `
+  mutation SetBugRequested($id: UUID!, $linearRequestedAt: Timestamp!) {
+    ticket_update(id: $id, data: { status: "blocked", linearRequestedAt: $linearRequestedAt })
+  }`;
+
+// Save the Linear link the n8n bug-writer created (clears the "Filing…" state,
+// since the card keys that on linearIssueKey being absent).
+const STORE_LINEAR_LINK = `
+  mutation StoreLinearLink($id: UUID!, $linearIssueId: String!, $linearIssueKey: String!, $linearIssueUrl: String!) {
+    ticket_update(id: $id, data: {
+      linearIssueId: $linearIssueId
+      linearIssueKey: $linearIssueKey
+      linearIssueUrl: $linearIssueUrl
+    })
+  }`;
+
+// All blocked tickets with their Linear fields. We filter in JS (issueId set,
+// not yet done) rather than in the query — `status: { eq }` is known-good across
+// Data Connect versions, whereas null filters are not, and the blocked set is small.
+const LIST_BLOCKED_WITH_LINEAR = `
+  query ListBlockedWithLinear {
+    tickets(where: { status: { eq: "blocked" } }) {
+      id linearIssueId linearDoneAt
+    }
+  }`;
+
+// Flag a bug ticket "fix shipped — reply" (its Linear issue reached "Done").
+const SET_LINEAR_DONE = `
+  mutation SetLinearDone($id: UUID!, $linearDoneAt: Timestamp!) {
+    ticket_update(id: $id, data: { linearDoneAt: $linearDoneAt })
   }`;
 
 // ── Operations ─────────────────────────────────────────────────────────────
@@ -389,6 +437,94 @@ export async function addReply(
   await adminGraphql(ADD_REPLY, { ticketId, body, sentBy, gmailMessageId });
 }
 
+// ── Bug → Linear operations (see PRDs/BUG_TO_LINEAR.md) ──────────────────────
+
+export type BugReportResult = { requested: true } | { requested: false; skipped: 'already_filed' };
+
+// Hand one ticket to the n8n bug-writer: an LLM summarises it and creates a
+// Linear issue, then n8n posts the issue link back to /api/internal/tickets
+// (action: "linear_linked"). This call marks the ticket "blocked on dev", stamps
+// the hand-off time (drives "Filing bug…"), and fires the webhook. Mirrors the
+// classifier hand-off (postToClassifier). Throws if the ticket is missing, the
+// webhook is unconfigured, or n8n rejects the hand-off — the route surfaces it.
+// linearRequestedAt is left set on failure so the card can show "couldn't file".
+export async function requestBugReport(ticketId: string): Promise<BugReportResult> {
+  const { ticket } = await adminGraphql<{
+    ticket: {
+      id: string;
+      subject: string;
+      bodyText: string;
+      senderName: string | null;
+      linearIssueId: string | null;
+    } | null;
+  }>(GET_TICKET_FOR_BUG, { id: ticketId });
+  if (!ticket) throw new Error('ticket not found');
+  if (ticket.linearIssueId) return { requested: false, skipped: 'already_filed' };
+
+  const url = process.env.N8N_BUG_WEBHOOK_URL;
+  if (!url) throw new Error('N8N_BUG_WEBHOOK_URL is not set');
+
+  // Mark blocked-on-dev + stamp "Filing…" first, so the card moves instantly.
+  await adminGraphql(SET_BUG_REQUESTED, {
+    id: ticketId,
+    linearRequestedAt: new Date().toISOString(),
+  });
+
+  const appBaseUrl = process.env.APP_BASE_URL ?? '';
+  const ticketUrl = appBaseUrl ? `${appBaseUrl}/?ticket=${ticket.id}` : '';
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ticketId: ticket.id,
+      subject: ticket.subject,
+      bodyText: ticket.bodyText,
+      senderName: ticket.senderName ?? '',
+      ticketUrl,
+    }),
+  });
+  if (!res.ok) throw new Error(`n8n bug webhook returned ${res.status}`);
+  return { requested: true };
+}
+
+export type StoreLinearLinkResult = { stored: true } | { stored: false; reason: 'not_found' };
+
+// Save the Linear link the n8n bug-writer created. The three values are UNTRUSTED
+// network input — the doorway route validates + length-caps them before this runs.
+export async function storeLinearLink(
+  ticketId: string,
+  link: { issueId: string; issueKey: string; issueUrl: string },
+): Promise<StoreLinearLinkResult> {
+  const { ticket } = await adminGraphql<{ ticket: { id: string } | null }>(
+    `query GetTicketId($id: UUID!) { ticket(id: $id) { id } }`,
+    { id: ticketId },
+  );
+  if (!ticket) return { stored: false, reason: 'not_found' };
+  await adminGraphql(STORE_LINEAR_LINK, {
+    id: ticketId,
+    linearIssueId: link.issueId,
+    linearIssueKey: link.issueKey,
+    linearIssueUrl: link.issueUrl,
+  });
+  return { stored: true };
+}
+
+// Bugs that are filed in Linear (have an issue id) but not yet flagged done —
+// the candidate set the board-load "Done" check reads Linear status for.
+export async function listAwaitingDevTickets(): Promise<{ id: string; linearIssueId: string }[]> {
+  const { tickets } = await adminGraphql<{
+    tickets: { id: string; linearIssueId: string | null; linearDoneAt: string | null }[];
+  }>(LIST_BLOCKED_WITH_LINEAR);
+  return tickets
+    .filter((t) => t.linearIssueId && !t.linearDoneAt)
+    .map((t) => ({ id: t.id, linearIssueId: t.linearIssueId as string }));
+}
+
+// Flag a bug ticket "fix shipped — reply" (its Linear issue reached "Done").
+export async function setLinearDone(ticketId: string): Promise<void> {
+  await adminGraphql(SET_LINEAR_DONE, { id: ticketId, linearDoneAt: new Date().toISOString() });
+}
+
 // ── Mapping to the display shape ────────────────────────────────────────────
 
 // Colours for the real AI classification label (shown as a chip when present).
@@ -466,6 +602,10 @@ export function ticketToConversation(t: TicketRow, currentUserEmail: string): Co
         }
       : undefined,
     draftRequestedAt: t.draftRequestedAt ? new Date(t.draftRequestedAt).getTime() : undefined,
+    linearIssueKey: t.linearIssueKey ?? undefined,
+    linearIssueUrl: t.linearIssueUrl ?? undefined,
+    linearRequestedAt: t.linearRequestedAt ? new Date(t.linearRequestedAt).getTime() : undefined,
+    linearDoneAt: t.linearDoneAt ? new Date(t.linearDoneAt).getTime() : undefined,
     preview: t.bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
     contact: { role: '', email: t.senderEmail, phone: '', company: '', location: '' },
     msgs: [{ type: 'in', t: t.bodyText, at: clockTime(received), html: t.bodyHtml ?? undefined }],

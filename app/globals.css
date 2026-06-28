@@ -481,6 +481,14 @@ body { background: var(--bg-app); color: var(--fg-2); overflow: hidden; }
   font: var(--fw-regular) 12px var(--font-sans); color: var(--fg-3); white-space: nowrap; }
 .bcard__time .mi { font-size: 14px; }
 
+/* Bug → Linear marker on a board card (see PRDs/BUG_TO_LINEAR.md). */
+.bcard__bug { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  font: var(--fw-medium) 11.5px var(--font-sans); padding: 1px 7px; border-radius: 999px; }
+.bcard__bug--linked { color: var(--primary-dark); background: var(--primary-bg, #e8f0fb); }
+.bcard__bug--filing { color: var(--fg-3); background: var(--neutral-20, #eef0f4); }
+.bcard__bug--failed { color: var(--warning-text); background: var(--warning-light); }
+.bcard__bug--done { color: var(--success-text, #056255); background: var(--success-light, #d0fcd2); }
+
 /* Blocked status pill (amber, reusing the warning palette). */
 .openpill--blocked { color: var(--warning-text); background: var(--warning-light); }
 

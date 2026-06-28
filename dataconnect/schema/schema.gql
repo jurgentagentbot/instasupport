@@ -20,6 +20,13 @@ type Ticket @table {
   classificationSource: String      # "ai" (set by the n8n classifier) or "manual" (a human re-classified; manual wins and is never overwritten)
   claimedBy: String        # email of the agent who claimed it (nullable, human-readable)
   draftRequestedAt: Timestamp  # when an AI draft was last requested (drives the "Drafting…" UI state and dedups the auto-trigger)
+  # Bug → Linear (Blocked-on-Dev). A "blocked" ticket is "blocked on dev" iff
+  # linearIssueId is set. See PRDs/BUG_TO_LINEAR.md. All nullable — only bugs use them.
+  linearRequestedAt: Timestamp  # when the bug was handed to the n8n bug-writer (drives "Filing bug…" / "couldn't file"; mirrors draftRequestedAt)
+  linearIssueId: String         # Linear's internal issue id (used to read status on board load)
+  linearIssueKey: String        # human label shown on the card, e.g. "DEV-123"
+  linearIssueUrl: String        # the clickable Linear link on the card
+  linearDoneAt: Timestamp       # set once when the issue first reaches status "Done" (its presence = the "fix shipped — reply" flag)
   createdAt: Timestamp! @default(expr: "request.time")
 }
 

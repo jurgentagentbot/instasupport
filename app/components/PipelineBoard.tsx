@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import Avatar from './Avatar';
-import { Conversation } from '@/lib/mockData';
+import { Conversation, linearState } from '@/lib/mockData';
 
 // The four pipeline columns, in order, each tied to the DB ticket status it shows.
 // (archived tickets never appear on the board — same as the list's default view.)
@@ -80,6 +80,28 @@ function CardAssignee({ c, users }: { c: Conversation; users: { email: string; n
       <Avatar name={name} idx={Math.abs(h)} size={22} />
     </span>
   );
+}
+
+// The Bug→Linear marker on a card. A card is a <button>, so we can't nest the
+// clickable issue link here (invalid HTML) — it shows the DEV-### / status as a
+// plain pill, and the real link lives in the contact panel. See BugBlock.
+function BugBadge({ c }: { c: Conversation }) {
+  const state = linearState(c);
+  if (state === 'none') return null;
+  if (state === 'done') {
+    return <span className="bcard__bug bcard__bug--done" title="Fix shipped — reply">⚑ Fix shipped</span>;
+  }
+  if (state === 'linked') {
+    return (
+      <span className="bcard__bug bcard__bug--linked" title="Blocked on dev">
+        🔗 {c.linearIssueKey}
+      </span>
+    );
+  }
+  if (state === 'filing') {
+    return <span className="bcard__bug bcard__bug--filing" title="Filing bug in Linear">⏳ Filing bug…</span>;
+  }
+  return <span className="bcard__bug bcard__bug--failed" title="The bug hand-off failed — retry from the ticket">⚠ Couldn’t file</span>;
 }
 
 export default function PipelineBoard({
@@ -204,6 +226,7 @@ export default function PipelineBoard({
                             {t.t}
                           </span>
                         ))}
+                        <BugBadge c={d} />
                         <span className="bcard__time">{d.time}</span>
                       </div>
                     </button>

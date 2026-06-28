@@ -94,3 +94,45 @@ retrieves the top KB chunks first) and the callback handler in
 re-checks every cited page id against our own KB). Webhook URLs follow the same
 test-vs-production rule as the classifier; point `N8N_DRAFT_WEBHOOK_URL` at the
 production one (`…/webhook/draft-reply`) for everyday use.
+
+## bug-writer.workflow.json — Bug → Linear
+
+Turns a bug-flagged support ticket into a clean Linear issue. When an agent clicks
+**"Report as bug"**, the app marks the ticket *blocked on dev* and POSTs it here;
+an LLM summarises the email into a structured engineering write-up, we create a
+Linear issue in the **Development Instaclause** team (Triage), and we POST the new
+issue's link back to the app. See [../PRDs/BUG_TO_LINEAR.md](../PRDs/BUG_TO_LINEAR.md).
+
+```
+  App (the "Report as bug" button)
+     │  POST  { ticketId, subject, bodyText, senderName, ticketUrl }
+     ▼
+  Webhook ─► Config ─► Summarise Bug ─► Create Linear Issue ─► Post Link to App
+                       (Gemini + parser)  (Development/Triage)   │  POST back to the app
+                                                                 ▼
+       POST /api/internal/tickets  { action:"linear_linked", ticketId, linearIssueId, linearIssueKey, linearIssueUrl }
+```
+
+App side of this seam: the outbound push in `lib/tickets.ts` (`requestBugReport`)
+fired by `app/api/tickets/report-bug`, and the callback handler in
+`app/api/internal/tickets/route.ts` (the `linear_linked` action — validates and
+length-caps the three Linear values). The "Done" half of the loop is **not** in
+n8n — the app reads Linear status directly on board load
+(`app/api/tickets/linear-refresh` → `lib/linear.ts`).
+
+### To import into n8n
+
+Same as the classifier (**Workflows → Import from File**), then fix three things:
+
+1. **Gemini credential** — on the *Google Gemini Chat Model* node (model
+   `gemini-3.5-flash`), pick your EU-residency Gemini credential.
+2. **Linear credential** — on the *Create Linear Issue* node, bind a
+   **create-scoped** Linear API key (not a personal admin key). The Linear secret
+   lives only in n8n, never in the app.
+3. **Config node** — set `appBaseUrl` and `internalSecret` (as the classifier),
+   and confirm `linearTeamId` (defaults to the Development Instaclause team id).
+   New issues use the team's **default intake state**, so ensure that is *Triage*
+   in Linear, or set an explicit `stateId` on the Linear node.
+
+Point `N8N_BUG_WEBHOOK_URL` in the app's `.env.local` at the production webhook
+(`…/webhook/report-bug`) for everyday use.
