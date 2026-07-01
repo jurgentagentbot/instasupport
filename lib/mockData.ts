@@ -56,11 +56,37 @@ export interface Conversation {
   // draft was last requested (drives the Copilot tab's "Drafting…" state).
   draft?: DraftInfo;
   draftRequestedAt?: number; // epoch ms
+  // Bug → Linear (see PRDs/BUG_TO_LINEAR.md). A blocked ticket is "blocked on
+  // dev" once linearIssueKey is set. linearRequestedAt (with no key yet) drives
+  // the "Filing bug…" state; linearDoneAt is the "fix shipped — reply" flag.
+  linearIssueKey?: string;
+  linearIssueUrl?: string;
+  linearRequestedAt?: number; // epoch ms
+  linearDoneAt?: number; // epoch ms
   unread?: number;
   preview: string;
   previewNote?: boolean;
   contact: Contact;
   msgs: Message[];
+}
+
+// Bug → Linear card state, derived from the Linear fields (see
+// PRDs/BUG_TO_LINEAR.md). Shared by the board card and the contact panel so the
+// two always agree:
+//   none    — not a dev bug (show "Report as bug" if claimed & open)
+//   filing  — handed to n8n, the DEV-### link hasn't come back yet
+//   failed  — filing has been pending too long (n8n likely down) → offer retry
+//   linked  — has a Linear issue ("blocked on dev")
+//   done    — the Linear issue reached "Done" ("fix shipped — reply")
+const LINEAR_FILING_TIMEOUT_MS = 2 * 60_000;
+export type LinearState = 'none' | 'filing' | 'failed' | 'linked' | 'done';
+export function linearState(c: Conversation): LinearState {
+  if (c.linearDoneAt) return 'done';
+  if (c.linearIssueKey) return 'linked';
+  if (c.linearRequestedAt) {
+    return Date.now() - c.linearRequestedAt < LINEAR_FILING_TIMEOUT_MS ? 'filing' : 'failed';
+  }
+  return 'none';
 }
 
 // Avatar palettes, cycled by the conversation's index.

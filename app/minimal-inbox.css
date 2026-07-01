@@ -306,6 +306,22 @@
 .mb-cbtn--ghost { background: transparent; color: var(--neutral-400); border: 1px solid var(--neutral-40); }
 .mb-cbtn--ghost:hover { background: var(--neutral-20); }
 
+/* Bug → Linear block in the contact panel (see PRDs/BUG_TO_LINEAR.md). */
+.mb-bug { margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1px solid var(--neutral-40); display: flex; flex-direction: column; gap: 8px; }
+.mb-bug__lead { display: inline-flex; align-items: center; gap: 7px;
+  font: var(--fw-semibold) 13.5px var(--font-sans); color: var(--neutral-500); }
+.mb-bug__lead .mb-mi { font-size: 15px; }
+.mb-bug__link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  font: var(--fw-medium) 13px var(--font-sans); color: var(--primary-dark); }
+.mb-bug__link:hover { text-decoration: underline; }
+.mb-bug--filing { flex-direction: row; align-items: center; gap: 8px; color: var(--neutral-400);
+  font: var(--fw-medium) 13px var(--font-sans); }
+.mb-bug--done { border-color: var(--success-light, #d0fcd2); background: var(--success-bg, #f3fdf4); }
+.mb-bug--done .mb-bug__lead { color: var(--success-text, #056255); }
+.mb-bug--failed .mb-bug__lead { color: var(--warning-text); }
+.mb-bug__report { margin-top: 14px; }
+
 /* Spinner */
 .mb-spin { width: 22px; height: 22px; border-radius: 50%; margin-bottom: 14px; flex: none;
   border: 2px solid var(--neutral-40); border-top-color: var(--primary-dark);

@@ -154,21 +154,39 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     }
   }, []);
 
+  // Ask the server to check Linear for any "blocked on dev" tickets whose issue
+  // has reached "Done" (it flags them so the card shows "Fix shipped — reply").
+  // Server-side cached ~60s, so calling it on load / each poll is cheap. Only
+  // reload the queue if something actually changed.
+  const refreshLinear = useCallback(async () => {
+    try {
+      const res = await fetch('/api/tickets/linear-refresh', { method: 'POST' });
+      const json = await res.json().catch(() => null);
+      if (json?.updated > 0) await loadTickets();
+    } catch {
+      // Linear unreachable / not configured — leave cards as they are.
+    }
+  }, [loadTickets]);
+
   useEffect(() => {
     loadTickets();
-  }, [loadTickets]);
+    // On load, also check Linear for any bug that's now "Done" (Bug→Linear loop-back).
+    refreshLinear();
+  }, [loadTickets, refreshLinear]);
 
   // Local stand-in for the Cloud Scheduler: pull new mail every 60s while the tab
   // is open, so new emails appear without clicking Sync. In the cloud this becomes
-  // a server-side scheduled job hitting the ingest endpoint.
+  // a server-side scheduled job hitting the ingest endpoint. The same beat checks
+  // Linear so a shipped bug fix surfaces ("Fix shipped — reply") without a reload.
   useEffect(() => {
     const t = setInterval(() => {
       fetch('/api/tickets/sync', { method: 'POST' })
         .then(() => loadTickets())
         .catch(() => {});
+      refreshLinear();
     }, 60_000);
     return () => clearInterval(t);
-  }, [loadTickets]);
+  }, [loadTickets, refreshLinear]);
 
   // Pull the connected inbox into tickets (temporary stand-in for n8n ingestion).
   async function handleSync() {
@@ -298,6 +316,24 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
     if (!res.ok) {
       const { error } = await res.json().catch(() => ({ error: 'request failed' }));
       alert(`Couldn't request a draft: ${error}`);
+      return;
+    }
+    await loadTickets();
+  }
+
+  // "Report as bug": hand the ticket to the n8n bug-writer (LLM summary → Linear
+  // issue). Like the draft path, the Linear link arrives asynchronously via the
+  // internal callback; refreshing right away picks up the "Filing bug…" stamp, and
+  // the DEV-### badge appears on a later auto-refresh once n8n posts back.
+  async function handleReportBug(ticketId: string) {
+    const res = await fetch('/api/tickets/report-bug', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ticketId }),
+    });
+    if (!res.ok) {
+      const { error } = await res.json().catch(() => ({ error: 'request failed' }));
+      alert(`Couldn't file the bug: ${error}`);
       return;
     }
     await loadTickets();
@@ -536,6 +572,7 @@ export default function Inbox({ currentUser }: { currentUser: CurrentUser }) {
         onStatus={(id, status) => handleStatusChange(id, status)}
         onSend={handleSend}
         onDraft={handleDraft}
+        onReportBug={handleReportBug}
         onMove={handleMove}
         onSync={handleSync}
         onRefresh={loadTickets}

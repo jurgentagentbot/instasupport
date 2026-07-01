@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AV, Conversation, Message } from '@/lib/mockData';
+import { AV, Conversation, Message, linearState } from '@/lib/mockData';
 import SecondaryButton from './SecondaryButton';
 import PipelineBoard, { ColumnKey } from './PipelineBoard';
 import Avatar from './Avatar';
@@ -54,6 +54,9 @@ const ICONS: Record<string, string> = {
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  bug: '<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M19 7l-3 2M5 7l3 2M19 13h-3M5 13h3M19 19l-3-2M5 19l3-2M12 2v4"/>',
+  external:
+    '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 
 function MIcon({ name, className }: { name: string; className?: string }) {
@@ -162,6 +165,7 @@ export interface MinimalInboxProps {
   onStatus: (id: string, status: TicketStatus) => void;
   onSend: (id: string, body: string) => Promise<void>;
   onDraft: (id: string) => Promise<void>;
+  onReportBug: (id: string) => Promise<void>;
   onMove: (id: string, toColumn: ColumnKey) => void;
   onSync: () => Promise<void> | void;
   onRefresh: () => Promise<void> | void;
@@ -194,6 +198,7 @@ export default function MinimalInbox({
   onStatus,
   onSend,
   onDraft,
+  onReportBug,
   onMove,
   onSync,
   onRefresh,
@@ -409,6 +414,7 @@ export default function MinimalInbox({
           onStatus={onStatus}
           onAssign={onAssign}
           onDraft={onDraft}
+          onReportBug={onReportBug}
           onRefresh={onRefresh}
           onUseDraft={(ticketId, text) => setDraftSeed({ ticketId, text, nonce: Date.now() })}
         />
@@ -792,6 +798,7 @@ function ContactPanel({
   onStatus,
   onAssign,
   onDraft,
+  onReportBug,
   onRefresh,
   onUseDraft,
 }: {
@@ -804,6 +811,7 @@ function ContactPanel({
   onStatus: (id: string, status: TicketStatus) => void;
   onAssign: (id: string, email: string) => Promise<void>;
   onDraft: (id: string) => Promise<void>;
+  onReportBug: (id: string) => Promise<void>;
   onRefresh: () => Promise<void> | void;
   onUseDraft: (ticketId: string, text: string) => void;
 }) {
@@ -907,6 +915,9 @@ function ContactPanel({
       {secondary.length > 0 && (
         <div className="mb-csecondary">{secondary.join(' · ')}</div>
       )}
+
+      {/* Bug → Linear: file a bug, or show its Linear status / "fix shipped" nudge */}
+      <BugBlock conv={conv} onReportBug={onReportBug} onRefresh={onRefresh} />
 
       {/* Copilot — always visible below the contact summary */}
       <div className="mb-copilot-head">
@@ -1051,5 +1062,100 @@ function CopilotTab({
         </button>
       </div>
     </div>
+  );
+}
+
+/* ===================== Bug → Linear block ===================== */
+// Where the ticket sits in the Bug→Linear flow (see PRDs/BUG_TO_LINEAR.md):
+// a "Report as bug" button, a "Filing…" spinner, a retry on failure, the DEV-###
+// link ("blocked on dev"), or the "fix shipped — reply" nudge once Linear hits
+// "Done". While filing it polls so the badge appears without a manual refresh
+// (mirrors the Copilot tab's drafting poll).
+const FILING_POLL_MS = 4_000;
+
+function BugBlock({
+  conv,
+  onReportBug,
+  onRefresh,
+}: {
+  conv: Conversation;
+  onReportBug: (id: string) => Promise<void>;
+  onRefresh: () => Promise<void> | void;
+}) {
+  const [requesting, setRequesting] = useState(false);
+  const state = linearState(conv);
+  const resolved = isResolved(conv);
+
+  // Poll while the bug is being filed, so the DEV-### link appears on its own.
+  useEffect(() => {
+    if (state !== 'filing') return;
+    const t = setInterval(() => onRefresh(), FILING_POLL_MS);
+    return () => clearInterval(t);
+  }, [state, onRefresh]);
+
+  async function report() {
+    if (requesting) return;
+    setRequesting(true);
+    try {
+      await onReportBug(conv.id);
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  const issueLink = conv.linearIssueUrl && conv.linearIssueKey && (
+    <a
+      className="mb-bug__link"
+      href={conv.linearIssueUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <MIcon name="external" /> {conv.linearIssueKey}
+    </a>
+  );
+
+  if (state === 'done') {
+    return (
+      <div className="mb-bug mb-bug--done">
+        <div className="mb-bug__lead">
+          <MIcon name="flag" /> Fix shipped — reply to the customer
+        </div>
+        {issueLink}
+      </div>
+    );
+  }
+  if (state === 'linked') {
+    return (
+      <div className="mb-bug mb-bug--linked">
+        <div className="mb-bug__lead">
+          <MIcon name="bug" /> Blocked on dev
+        </div>
+        {issueLink}
+      </div>
+    );
+  }
+  if (state === 'filing' || requesting) {
+    return (
+      <div className="mb-bug mb-bug--filing">
+        <span className="mb-spin mb-spin--sm" /> Filing bug in Linear…
+      </div>
+    );
+  }
+  if (state === 'failed') {
+    return (
+      <div className="mb-bug mb-bug--failed">
+        <div className="mb-bug__lead">Couldn’t file the bug</div>
+        <button className="mb-cbtn mb-cbtn--ghost" onClick={report}>
+          <MIcon name="refresh" /> Retry
+        </button>
+      </div>
+    );
+  }
+  // state === 'none' — offer to file it, but only while the ticket is still open.
+  if (resolved) return null;
+  return (
+    <button className="mb-cbtn mb-cbtn--ghost mb-bug__report" onClick={report}>
+      <MIcon name="bug" /> Report as bug
+    </button>
   );
 }

@@ -13,11 +13,13 @@
 //                                                         -> the n8n classifier's result
 //   { action: "draft",    ticketId, draftBody, citedPageIds, model }
 //                                                         -> the n8n draft-writer's result
+//   { action: "linear_linked", ticketId, linearIssueId, linearIssueKey, linearIssueUrl }
+//                                                         -> the n8n bug-writer's Linear issue
 //
 // firebase-admin needs Node APIs, so this must run on the Node runtime (not Edge).
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createTicketFromEmail, claimTicket, setClassification } from '@/lib/tickets';
+import { createTicketFromEmail, claimTicket, setClassification, storeLinearLink } from '@/lib/tickets';
 import { storeDraft, pushDraftRequest } from '@/lib/drafts';
 import { rejectUnauthorized } from '@/lib/internal-auth';
 
@@ -29,6 +31,11 @@ const MAX_DRAFT_CHARS = 20_000;
 const MAX_CITED_PAGES = 12;
 const MAX_PAGE_ID_CHARS = 128;
 const MAX_MODEL_CHARS = 100;
+
+// Caps on the Linear-link callback (n8n-supplied, treated as untrusted).
+const MAX_ISSUE_ID_CHARS = 128;
+const MAX_ISSUE_KEY_CHARS = 32;
+const MAX_ISSUE_URL_CHARS = 512;
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -122,6 +129,39 @@ async function handleDraft(body: Record<string, unknown>) {
   return NextResponse.json({ stored: true, ticketId, citations: result.citations.length });
 }
 
+// n8n's bug-writer posts the created Linear issue back here (see
+// PRDs/BUG_TO_LINEAR.md). The three values are untrusted network input: each is
+// required, a non-empty string, and length-capped before we store it. Storing a
+// link can never send email or change anything customer-facing.
+async function handleLinearLinked(body: Record<string, unknown>) {
+  const { ticketId, linearIssueId, linearIssueKey, linearIssueUrl } = body;
+  if (typeof ticketId !== 'string' || ticketId === '') {
+    return NextResponse.json({ error: 'ticketId is required' }, { status: 400 });
+  }
+  const checks: [unknown, number, string][] = [
+    [linearIssueId, MAX_ISSUE_ID_CHARS, 'linearIssueId'],
+    [linearIssueKey, MAX_ISSUE_KEY_CHARS, 'linearIssueKey'],
+    [linearIssueUrl, MAX_ISSUE_URL_CHARS, 'linearIssueUrl'],
+  ];
+  for (const [value, max, name] of checks) {
+    if (typeof value !== 'string' || value === '' || value.length > max) {
+      return NextResponse.json(
+        { error: `${name} must be a non-empty string of ≤${max} chars` },
+        { status: 400 },
+      );
+    }
+  }
+  const result = await storeLinearLink(ticketId, {
+    issueId: linearIssueId as string,
+    issueKey: linearIssueKey as string,
+    issueUrl: linearIssueUrl as string,
+  });
+  if (!result.stored) {
+    return NextResponse.json({ error: 'ticket not found' }, { status: 404 });
+  }
+  return NextResponse.json({ linked: true, ticketId, linearIssueKey });
+}
+
 async function handleClaim(body: Record<string, unknown>) {
   if (typeof body.ticketId !== 'string' || typeof body.uid !== 'string') {
     return NextResponse.json({ error: 'ticketId and uid are required' }, { status: 400 });
@@ -157,9 +197,14 @@ export async function POST(req: NextRequest) {
         return await handleClassify(body);
       case 'draft':
         return await handleDraft(body);
+      case 'linear_linked':
+        return await handleLinearLinked(body);
       default:
         return NextResponse.json(
-          { error: 'unknown action; expected "create", "claim", "classify", or "draft"' },
+          {
+            error:
+              'unknown action; expected "create", "claim", "classify", "draft", or "linear_linked"',
+          },
           { status: 400 },
         );
     }
