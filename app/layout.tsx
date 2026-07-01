@@ -3,6 +3,7 @@ import './globals.css';
 // Minimal "Version B" inbox styles — only render when the Minimal UI flag is on
 // (MinimalInbox). Self-contained, `mb-`-prefixed; delete to drop that mode.
 import './minimal-inbox.css';
+import { I18nProvider } from '@/lib/i18n';
 
 export const metadata: Metadata = {
   title: 'Instaclause · Support Inbox',
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <I18nProvider>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

@@ -27,6 +27,9 @@ type Ticket @table {
   linearIssueKey: String        # human label shown on the card, e.g. "DEV-123"
   linearIssueUrl: String        # the clickable Linear link on the card
   linearDoneAt: Timestamp       # set once when the issue first reaches status "Done" (its presence = the "fix shipped — reply" flag)
+  # Two-level labelling (see PRDs/LABELLING_AND_CATEGORISATION.md)
+  subcategory: String             # Level 2 — e.g. "bug", "login", "ontbinding_en_vereffening"
+  suggestionPriority: String      # "nice_to_have" | "worth_pursuing" (only when subcategory = "suggestion")
   createdAt: Timestamp! @default(expr: "request.time")
 }
 
@@ -67,6 +70,17 @@ type Draft @table {
   body: String!
   model: String!           # which model wrote it (reported by n8n)
   citationsJson: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# 4b. Internal comments / annotations on tickets and drafts (see PRDs/LEGAL_COLLABORATION.md).
+# These NEVER leave the tool — distinct from TicketReply which sends email to the customer.
+type TicketComment @table {
+  id: UUID! @default(expr: "uuidV4()")
+  ticket: Ticket!               # which ticket
+  authorEmail: String!          # = getSessionUser().email
+  body: String!
+  onDraftId: UUID               # nullable: if set, the comment annotates a specific Draft
   createdAt: Timestamp! @default(expr: "request.time")
 }
 

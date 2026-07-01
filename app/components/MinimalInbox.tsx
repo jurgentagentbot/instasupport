@@ -12,6 +12,7 @@
 // rather than faked. Styles live in app/minimal-inbox.css (all `mb-` prefixed).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n, LOCALES, type Locale } from '@/lib/i18n';
 import { usePathname, useRouter } from 'next/navigation';
 import { AV, Conversation, Message, linearState } from '@/lib/mockData';
 import SecondaryButton from './SecondaryButton';
@@ -95,6 +96,9 @@ function dayKey(ts?: number): { key: string; label: string } {
 }
 
 type Tab = 'mine' | 'unassigned' | 'all' | 'resolved';
+
+// PRD 1: Dashboard classification filter — Legal / Product-Support / All
+type ClassFilter = 'all' | 'legal' | 'product_support';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'mine', label: 'Mine' },
   { key: 'unassigned', label: 'Unassigned' },
@@ -136,6 +140,12 @@ function RowAssignee({ c, users }: { c: Conversation; users: DirectoryUser[] }) 
     </span>
   );
 }
+
+// PRD 4: Two-level labelling — allowed subcategories per Level 1
+const SUBCATEGORIES: Record<string, string[]> = {
+  legal: ['gav', 'rental_agreement', 'loan', 'ontbinding_en_vereffening'],
+  product_support: ['suggestion', 'login', 'bug', 'integrations'],
+};
 
 // The four pipeline statuses a ticket can be in, with their display labels and
 // the lozenge color used in the status dropdown. Mirrors the board's columns.
@@ -205,6 +215,7 @@ export default function MinimalInbox({
   onSignOut,
 }: MinimalInboxProps) {
   const [tab, setTab] = useState<Tab>('all');
+  const [classFilter, setClassFilter] = useState<ClassFilter>('all');
   const [cursorId, setCursorId] = useState<string | null>(null);
   const [draftSeed, setDraftSeed] = useState<DraftSeed | null>(null);
   const [query, setQuery] = useState('');
@@ -246,6 +257,14 @@ export default function MinimalInbox({
       if (tab === 'unassigned') return !c.assigned;
       return true; // all
     };
+    // PRD 1: classification filter
+    const inClass = (c: Conversation) => {
+      if (classFilter === 'all') return true;
+      const tag = c.tags[0]?.t;
+      if (classFilter === 'legal') return tag === 'legal';
+      if (classFilter === 'product_support') return tag === 'product_support';
+      return true;
+    };
     const q = query.trim().toLowerCase();
     const matches = (c: Conversation) =>
       !q ||
@@ -253,9 +272,9 @@ export default function MinimalInbox({
       (c.preview ?? '').toLowerCase().includes(q) ||
       (c.contact.email ?? '').toLowerCase().includes(q);
     return data
-      .filter((c) => inTab(c) && matches(c))
+      .filter((c) => inTab(c) && inClass(c) && matches(c))
       .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0));
-  }, [data, tab, query]);
+  }, [data, tab, classFilter, query]);
 
   const counts = useMemo(() => {
     const open = data.filter((c) => !isResolved(c));
@@ -364,6 +383,7 @@ export default function MinimalInbox({
         <a className="mb-railbtn" href="/settings" title="Settings">
           <MIcon name="settings" />
         </a>
+        <LanguageSwitcher />
         <button className="mb-railbtn" title="Sign out" onClick={onSignOut}>
           <MIcon name="logout" />
         </button>
@@ -378,8 +398,10 @@ export default function MinimalInbox({
             counts={counts}
             cursorId={cursorId}
             query={query}
+            classFilter={classFilter}
             onTab={setTab}
             onQuery={setQuery}
+            onClassFilter={setClassFilter}
             onSelect={onSelect}
             onResolve={onResolve}
             onClassifyAll={onClassifyAll}
@@ -483,6 +505,46 @@ function OverflowMenu({ items }: { items: { label: string; onClick: () => void }
   );
 }
 
+/* ===================== Language switcher (PRD 6) ===================== */
+function LanguageSwitcher() {
+  const { locale, setLocale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  const labels: Record<Locale, string> = { en: '🇬🇧', nl: '🇧🇪', fr: '🇫🇷' };
+  return (
+    <div className="mb-langsw" ref={ref}>
+      <button
+        className="mb-railbtn"
+        title="Language"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span style={{ fontSize: 16 }}>{labels[locale]}</span>
+      </button>
+      {open && (
+        <div className="mb-langsw__menu">
+          {LOCALES.map((l) => (
+            <button
+              key={l}
+              className={`mb-langsw__opt ${l === locale ? 'is-active' : ''}`}
+              onClick={() => { setLocale(l); setOpen(false); }}
+            >
+              {labels[l]} {l === 'en' ? 'English' : l === 'nl' ? 'Nederlands' : 'Français'}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ===================== List ===================== */
 function ListView({
   items,
@@ -490,8 +552,10 @@ function ListView({
   counts,
   cursorId,
   query,
+  classFilter,
   onTab,
   onQuery,
+  onClassFilter,
   onSelect,
   onResolve,
   onClassifyAll,
@@ -504,8 +568,10 @@ function ListView({
   counts: Record<Tab, number>;
   cursorId: string | null;
   query: string;
+  classFilter: ClassFilter;
   onTab: (t: Tab) => void;
   onQuery: (q: string) => void;
+  onClassFilter: (f: ClassFilter) => void;
   onSelect: (id: string) => void;
   onResolve: (id: string) => void;
   onClassifyAll: () => void;
@@ -535,6 +601,18 @@ function ListView({
             onClick={() => onTab(t.key)}
           >
             {t.label} <span className="ct">{counts[t.key]}</span>
+          </button>
+        ))}
+      </div>
+      {/* PRD 1: Dashboard classification filter */}
+      <div className="mb-classfilter">
+        {([['all', 'All'], ['legal', '⚖ Legal'], ['product_support', '🛠 Product-Support']] as [ClassFilter, string][]).map(([key, label]) => (
+          <button
+            key={key}
+            className={`mb-classbtn ${classFilter === key ? 'is-active' : ''}`}
+            onClick={() => onClassFilter(key)}
+          >
+            {label}
           </button>
         ))}
       </div>
@@ -891,6 +969,21 @@ function ContactPanel({
             {classifying ? 'Classifying…' : 'Classify'}
           </SecondaryButton>
         )}
+        {/* PRD 4: Level 2 subcategory dropdown */}
+        {tag && SUBCATEGORIES[tag.t] && (
+          <SubcategoryPicker
+            ticketId={conv.id}
+            classification={tag.t}
+            subcategory={conv.subcategory}
+          />
+        )}
+        {/* PRD 4: Suggestion priority */}
+        {conv.subcategory === 'suggestion' && (
+          <SuggestionPriorityPicker
+            ticketId={conv.id}
+            priority={conv.suggestionPriority}
+          />
+        )}
         <span className="mb-chip-group">
           <span className="mb-assignee">
             <MIcon name="person" />
@@ -916,6 +1009,9 @@ function ContactPanel({
         <div className="mb-csecondary">{secondary.join(' · ')}</div>
       )}
 
+      {/* PRD 2: Integration links — Custify & HubSpot */}
+      <IntegrationLinks email={conv.contact.email} />
+
       {/* Bug → Linear: file a bug, or show its Linear status / "fix shipped" nudge */}
       <BugBlock conv={conv} onReportBug={onReportBug} onRefresh={onRefresh} />
 
@@ -930,6 +1026,87 @@ function ContactPanel({
         onRefresh={onRefresh}
         onUseDraft={onUseDraft}
       />
+
+      {/* PRD 5: Comments / annotations on the ticket */}
+      <CommentsSection ticketId={conv.id} draftId={conv.draft?.id} />
+    </div>
+  );
+}
+
+/* ===================== Comments section (PRD 5) ===================== */
+function CommentsSection({ ticketId, draftId }: { ticketId: string; draftId?: string }) {
+  interface Comment {
+    id: string;
+    authorEmail: string;
+    body: string;
+    onDraftId: string | null;
+    createdAt: string;
+  }
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [body, setBody] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    fetch(`/api/tickets/comments?ticketId=${ticketId}`)
+      .then((r) => r.json())
+      .then((d) => { setComments(d.comments ?? []); setLoaded(true); })
+      .catch(() => setLoaded(true));
+  }, [ticketId]);
+
+  async function post() {
+    if (!body.trim() || posting) return;
+    setPosting(true);
+    try {
+      await fetch('/api/tickets/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketId, body: body.trim(), onDraftId: draftId }),
+      });
+      setBody('');
+      // reload comments
+      const r = await fetch(`/api/tickets/comments?ticketId=${ticketId}`);
+      const d = await r.json();
+      setComments(d.comments ?? []);
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  return (
+    <div className="mb-comments">
+      <div className="mb-comments__head">
+        <MIcon name="groups" /> Comments
+      </div>
+      <div className="mb-comments__list">
+        {loaded && comments.length === 0 && (
+          <div className="mb-comments__empty">No comments yet.</div>
+        )}
+        {comments.map((c) => (
+          <div key={c.id} className="mb-comment">
+            <div className="mb-comment__meta">
+              <span className="mb-comment__author">{c.authorEmail.split('@')[0]}</span>
+              <span className="mb-comment__time">
+                {new Date(c.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </div>
+            <div className="mb-comment__body">{c.body}</div>
+            {c.onDraftId && <div className="mb-comment__draft">on draft</div>}
+          </div>
+        ))}
+      </div>
+      <div className="mb-comments__input">
+        <input
+          type="text"
+          placeholder="Add a comment…"
+          value={body}
+          disabled={posting}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') post(); }}
+        />
+        <button disabled={posting || !body.trim()} onClick={post}>Post</button>
+      </div>
     </div>
   );
 }
@@ -1062,6 +1239,100 @@ function CopilotTab({
         </button>
       </div>
     </div>
+  );
+}
+
+/* ===================== Integration links (PRD 2) ===================== */
+function IntegrationLinks({ email }: { email: string }) {
+  if (!email) return null;
+  const domain = email.split('@')[1];
+  if (!domain) return null;
+  // Search URLs — no API key needed. Custify: search by domain; HubSpot: search by domain.
+  const custifyUrl = `https://app.custify.com/companies?search=${encodeURIComponent(domain)}`;
+  const hubspotUrl = `https://app.hubspot.com/contacts/search?query=${encodeURIComponent(domain)}`;
+  return (
+    <div className="mb-integrations">
+      <a href={custifyUrl} target="_blank" rel="noopener noreferrer" className="mb-intlink">
+        <MIcon name="external" /> Open in Custify
+      </a>
+      <a href={hubspotUrl} target="_blank" rel="noopener noreferrer" className="mb-intlink">
+        <MIcon name="external" /> Open in HubSpot
+      </a>
+    </div>
+  );
+}
+
+/* ===================== Subcategory picker (PRD 4) ===================== */
+function SubcategoryPicker({
+  ticketId,
+  classification,
+  subcategory,
+}: {
+  ticketId: string;
+  classification: string;
+  subcategory?: string;
+}) {
+  const subs = SUBCATEGORIES[classification] ?? [];
+  const [saving, setSaving] = useState(false);
+  async function onChange(val: string) {
+    setSaving(true);
+    try {
+      await fetch('/api/tickets/subcategory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketId, subcategory: val || null }),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <select
+      className="mb-loz mb-loz--sub"
+      value={subcategory ?? ''}
+      disabled={saving}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">subcategory…</option>
+      {subs.map((s) => (
+        <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+      ))}
+    </select>
+  );
+}
+
+/* ===================== Suggestion priority picker (PRD 4) ===================== */
+function SuggestionPriorityPicker({
+  ticketId,
+  priority,
+}: {
+  ticketId: string;
+  priority?: string;
+}) {
+  const [saving, setSaving] = useState(false);
+  async function onChange(val: string) {
+    setSaving(true);
+    try {
+      await fetch('/api/tickets/suggestion-priority', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketId, priority: val || null }),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <select
+      className="mb-loz mb-loz--priority"
+      value={priority ?? ''}
+      disabled={saving}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">priority…</option>
+      <option value="nice_to_have">Nice-to-have</option>
+      <option value="worth_pursuing">Worth pursuing</option>
+    </select>
   );
 }
 
