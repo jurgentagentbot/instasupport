@@ -235,6 +235,31 @@ mutation UpdateAgentSignature(
   )
 }
 
+# 14b. Set subcategory on a ticket (PRD: LABELLING_AND_CATEGORISATION)
+mutation SetSubcategory($id: UUID!, $subcategory: String, $classificationSource: String!) @auth(level: NO_ACCESS) {
+  ticket_update(id: $id, data: { subcategory: $subcategory, classificationSource: $classificationSource })
+}
+
+# 14c. Set suggestion priority on a ticket
+mutation SetSuggestionPriority($id: UUID!, $suggestionPriority: String) @auth(level: NO_ACCESS) {
+  ticket_update(id: $id, data: { suggestionPriority: $suggestionPriority })
+}
+
+# 14d. Insert a comment on a ticket (PRD: LEGAL_COLLABORATION)
+mutation InsertTicketComment(
+  $ticketId: UUID!
+  $authorEmail: String!
+  $body: String!
+  $onDraftId: UUID
+) @auth(level: NO_ACCESS) {
+  ticketComment_insert(data: {
+    ticketId: $ticketId
+    authorEmail: $authorEmail
+    body: $body
+    onDraftId: $onDraftId
+  })
+}
+
 # 14. Create / update the SHARED company signature/branding. One row, keyed on a
 # constant "default"; the route reads it first and inserts or updates accordingly.
 mutation InsertCompanySignature(

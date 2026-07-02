@@ -56,6 +56,9 @@ export interface Conversation {
   // draft was last requested (drives the Copilot tab's "Drafting…" state).
   draft?: DraftInfo;
   draftRequestedAt?: number; // epoch ms
+  // Two-level labelling (PRD: LABELLING_AND_CATEGORISATION)
+  subcategory?: string;
+  suggestionPriority?: string;
   // Bug → Linear (see PRDs/BUG_TO_LINEAR.md). A blocked ticket is "blocked on
   // dev" once linearIssueKey is set. linearRequestedAt (with no key yet) drives
   // the "Filing bug…" state; linearDoneAt is the "fix shipped — reply" flag.

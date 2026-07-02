@@ -33,6 +33,8 @@ export interface TicketRow {
   classificationConfidence: number | null;
   claimedBy: string | null;
   draftRequestedAt: string | null;
+  subcategory: string | null;
+  suggestionPriority: string | null;
   // Bug → Linear (see PRDs/BUG_TO_LINEAR.md). All nullable — only bugs set them.
   linearRequestedAt: string | null;
   linearIssueId: string | null;
@@ -63,6 +65,7 @@ const LIST_TICKETS = `
       id gmailThreadId gmailMessageId senderEmail senderName subject bodyText bodyHtml
       receivedAt status isRead classification classificationConfidence claimedBy
       draftRequestedAt
+      subcategory suggestionPriority
       linearRequestedAt linearIssueId linearIssueKey linearIssueUrl linearDoneAt
       drafts: drafts_on_ticket(orderBy: [{ createdAt: DESC }], limit: 1) {
         id body model citationsJson createdAt
@@ -146,13 +149,15 @@ const GET_CLASSIFICATION_SOURCE = `
 const UPDATE_CLASSIFICATION = `
   mutation UpdateClassification(
     $id: UUID!, $classification: String!, $classificationConfidence: Float!,
-    $classificationReasoning: String, $classificationSource: String!
+    $classificationReasoning: String, $classificationSource: String!,
+    $subcategory: String
   ) {
     ticket_update(id: $id, data: {
       classification: $classification
       classificationConfidence: $classificationConfidence
       classificationReasoning: $classificationReasoning
       classificationSource: $classificationSource
+      subcategory: $subcategory
     })
   }`;
 
@@ -394,6 +399,7 @@ export async function setClassification(args: {
   classification: string;
   classificationConfidence: number;
   classificationReasoning?: string | null;
+  subcategory?: string | null;
   source: 'ai' | 'manual';
 }): Promise<ClassificationResult> {
   const { ticket } = await adminGraphql<{
@@ -409,6 +415,7 @@ export async function setClassification(args: {
     classificationConfidence: args.classificationConfidence,
     classificationReasoning: args.classificationReasoning ?? null,
     classificationSource: args.source,
+    subcategory: args.subcategory ?? null,
   });
   return { applied: true };
 }
@@ -525,6 +532,66 @@ export async function setLinearDone(ticketId: string): Promise<void> {
   await adminGraphql(SET_LINEAR_DONE, { id: ticketId, linearDoneAt: new Date().toISOString() });
 }
 
+// ── Subcategory & suggestion priority (PRD: LABELLING_AND_CATEGORISATION) ─────
+
+const SET_SUBCATEGORY = `
+  mutation SetSubcategory($id: UUID!, $subcategory: String, $classificationSource: String!) {
+    ticket_update(id: $id, data: { subcategory: $subcategory, classificationSource: $classificationSource })
+  }`;
+
+const SET_SUGGESTION_PRIORITY = `
+  mutation SetSuggestionPriority($id: UUID!, $suggestionPriority: String) {
+    ticket_update(id: $id, data: { suggestionPriority: $suggestionPriority })
+  }`;
+
+export async function setSubcategory(ticketId: string, subcategory: string | null): Promise<void> {
+  await adminGraphql(SET_SUBCATEGORY, {
+    id: ticketId,
+    subcategory,
+    classificationSource: 'manual',
+  });
+}
+
+export async function setSuggestionPriority(ticketId: string, priority: string | null): Promise<void> {
+  await adminGraphql(SET_SUGGESTION_PRIORITY, { id: ticketId, suggestionPriority: priority });
+}
+
+// ── Comments (PRD: LEGAL_COLLABORATION) ──────────────────────────────────────
+
+const LIST_COMMENTS = `
+  query ListComments($ticketId: UUID!) {
+    ticketComments(where: { ticketId: { eq: $ticketId } }, orderBy: [{ createdAt: ASC }]) {
+      id authorEmail body onDraftId createdAt
+    }
+  }`;
+
+const INSERT_COMMENT = `
+  mutation InsertComment($ticketId: UUID!, $authorEmail: String!, $body: String!, $onDraftId: UUID) {
+    ticketComment_insert(data: {
+      ticketId: $ticketId
+      authorEmail: $authorEmail
+      body: $body
+      onDraftId: $onDraftId
+    })
+  }`;
+
+export interface CommentRow {
+  id: string;
+  authorEmail: string;
+  body: string;
+  onDraftId: string | null;
+  createdAt: string;
+}
+
+export async function listComments(ticketId: string): Promise<CommentRow[]> {
+  const { ticketComments } = await adminGraphql<{ ticketComments: CommentRow[] }>(LIST_COMMENTS, { ticketId });
+  return ticketComments;
+}
+
+export async function addComment(ticketId: string, authorEmail: string, body: string, onDraftId?: string | null): Promise<void> {
+  await adminGraphql(INSERT_COMMENT, { ticketId, authorEmail, body, onDraftId: onDraftId ?? null });
+}
+
 // ── Mapping to the display shape ────────────────────────────────────────────
 
 // Colours for the real AI classification label (shown as a chip when present).
@@ -602,6 +669,8 @@ export function ticketToConversation(t: TicketRow, currentUserEmail: string): Co
         }
       : undefined,
     draftRequestedAt: t.draftRequestedAt ? new Date(t.draftRequestedAt).getTime() : undefined,
+    subcategory: t.subcategory ?? undefined,
+    suggestionPriority: t.suggestionPriority ?? undefined,
     linearIssueKey: t.linearIssueKey ?? undefined,
     linearIssueUrl: t.linearIssueUrl ?? undefined,
     linearRequestedAt: t.linearRequestedAt ? new Date(t.linearRequestedAt).getTime() : undefined,

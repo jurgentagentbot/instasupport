@@ -19,6 +19,8 @@ query ListTickets @auth(level: USER, insecureReason: "Any signed-in support agen
     classificationReasoning
     classificationSource
     claimedBy
+    subcategory
+    suggestionPriority
     createdAt
   }
 }
@@ -41,6 +43,8 @@ query GetTicket($id: UUID!) @auth(level: USER, insecureReason: "Any signed-in su
     classificationReasoning
     classificationSource
     claimedBy
+    subcategory
+    suggestionPriority
     createdAt
     replies: ticketReplies_on_ticket(orderBy: [{ sentAt: ASC }]) {
       id
@@ -107,6 +111,17 @@ query GetAgentSignature($agentEmail: String!) @auth(level: NO_ACCESS) {
     phone
     contactEmail
     bookMeetingUrl
+  }
+}
+
+# 8b. List comments on a ticket (PRD: LEGAL_COLLABORATION)
+query ListTicketComments($ticketId: UUID!) @auth(level: NO_ACCESS) {
+  ticketComments(where: { ticketId: { eq: $ticketId } }, orderBy: [{ createdAt: ASC }]) {
+    id
+    authorEmail
+    body
+    onDraftId
+    createdAt
   }
 }
 

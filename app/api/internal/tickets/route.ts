@@ -66,11 +66,14 @@ async function handleClassify(body: Record<string, unknown>) {
     return NextResponse.json({ error: 'confidence must be a number' }, { status: 400 });
   }
   const clamped = Math.min(1, Math.max(0, confidence));
+  // PRD 4: the classifier may also return a subcategory (Level 2 label).
+  const { subcategory } = body;
   const result = await setClassification({
     id: ticketId,
     classification: label,
     classificationConfidence: clamped,
     classificationReasoning: typeof reasoning === 'string' ? reasoning : null,
+    subcategory: typeof subcategory === 'string' ? subcategory : null,
     source: 'ai',
   });
   if (!result.applied && result.reason === 'not_found') {

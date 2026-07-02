@@ -345,3 +345,102 @@
   font: var(--fw-medium) 14px var(--font-sans); line-height: 1.4;
   animation: mb-toast-in var(--dur-base) ease; }
 @keyframes mb-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── PRD 1: Dashboard classification filter ──────────────────────────── */
+.mb-classfilter { display: flex; gap: 4px; padding: 8px 20px 0; }
+.mb-classbtn {
+  padding: 5px 14px; border-radius: 16px; font: var(--fw-medium) 13px var(--font-sans);
+  border: 1px solid var(--border); background: transparent; color: var(--fg-2);
+  cursor: pointer; transition: all var(--dur-fast) ease;
+}
+.mb-classbtn:hover { background: var(--bg-2); }
+.mb-classbtn.is-active {
+  background: var(--primary); color: #fff; border-color: var(--primary);
+}
+
+/* ── PRD 2: Integration links (Custify / HubSpot) ────────────────────── */
+.mb-integrations { display: flex; gap: 8px; padding: 8px 0 4px; flex-wrap: wrap; }
+.mb-intlink {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: var(--fw-medium) 12px var(--font-sans); color: var(--primary);
+  text-decoration: none; padding: 4px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); transition: all var(--dur-fast) ease;
+}
+.mb-intlink:hover { background: var(--bg-2); }
+.mb-intlink .mb-mi { width: 14px; height: 14px; }
+
+/* ── PRD 4: Subcategory & suggestion priority pickers ────────────────── */
+.mb-loz--sub, .mb-loz--priority {
+  font: var(--fw-medium) 12px var(--font-sans); padding: 3px 8px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg-1); color: var(--fg-2); cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.mb-loz--sub:focus, .mb-loz--priority:focus { border-color: var(--primary); outline: none; }
+
+/* ── PRD 4: Suggestions overview ─────────────────────────────────────── */
+.mb-suggestions { padding: 20px; }
+.mb-suggestions__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.mb-suggestions__head h2 { font: var(--fw-semibold) 18px var(--font-sans); color: var(--fg-1); margin: 0; }
+.mb-suggestions__filter {
+  font: var(--fw-medium) 13px var(--font-sans); padding: 4px 10px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg-1); color: var(--fg-2);
+}
+.mb-suggestions__table { width: 100%; border-collapse: collapse; font: 13px var(--font-sans); }
+.mb-suggestions__table th { text-align: left; font-weight: var(--fw-semibold); color: var(--fg-3);
+  padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.mb-suggestions__table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--fg-1); }
+.mb-suggestions__table tr:hover td { background: var(--bg-2); }
+.mb-sugg-prio { font: var(--fw-medium) 12px var(--font-sans); }
+.mb-sugg-prio--wp { color: var(--primary); }
+.mb-sugg-prio--nth { color: var(--fg-3); }
+.mb-sugg-prio--none { color: var(--fg-3); }
+
+/* ── PRD 5: Comments ─────────────────────────────────────────────────── */
+.mb-comments { padding: 12px 0; }
+.mb-comments__head {
+  display: flex; align-items: center; gap: 6px;
+  font: var(--fw-semibold) 13px var(--font-sans); color: var(--fg-2);
+  padding: 0 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.mb-comments__head .mb-mi { width: 16px; height: 16px; }
+.mb-comments__list { max-height: 200px; overflow-y: auto; padding: 4px 0; }
+.mb-comments__empty { font: 12px var(--font-sans); color: var(--fg-3); padding: 8px 0; }
+.mb-comment { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.mb-comment:last-child { border-bottom: none; }
+.mb-comment__meta { display: flex; align-items: center; gap: 6px; }
+.mb-comment__author { font: var(--fw-semibold) 12px var(--font-sans); color: var(--fg-1); }
+.mb-comment__time { font: 11px var(--font-sans); color: var(--fg-3); }
+.mb-comment__body { font: 13px/1.4 var(--font-sans); color: var(--fg-1); margin-top: 2px; }
+.mb-comment__draft { font: 11px var(--font-sans); color: var(--fg-3); margin-top: 2px; font-style: italic; }
+.mb-comments__input { display: flex; gap: 6px; margin-top: 8px; }
+.mb-comments__input input {
+  flex: 1; font: 13px var(--font-sans); padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--fg-1);
+}
+.mb-comments__input input:focus { border-color: var(--primary); outline: none; }
+.mb-comments__input button {
+  font: var(--fw-medium) 13px var(--font-sans); padding: 6px 14px;
+  border-radius: var(--radius-sm); border: none;
+  background: var(--primary); color: #fff; cursor: pointer;
+}
+.mb-comments__input button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── PRD 6: Language switcher ────────────────────────────────────────── */
+.mb-langsw { position: relative; }
+.mb-langsw__menu {
+  position: absolute; left: calc(100% + 8px); bottom: 0;
+  background: var(--bg-1); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-2);
+  padding: 4px; z-index: 100; min-width: 140px;
+}
+.mb-langsw__opt {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 12px; border: none; background: transparent;
+  font: 13px var(--font-sans); color: var(--fg-1); cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.mb-langsw__opt:hover { background: var(--bg-2); }
+.mb-langsw__opt.is-active { background: var(--primary-faint, rgba(25, 118, 210, 0.08)); color: var(--primary); font-weight: var(--fw-semibold); }
